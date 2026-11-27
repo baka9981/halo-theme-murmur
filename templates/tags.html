@@ -14,7 +14,7 @@
         </div>
         <form class="x-search x-search--inline" th:action="@{/search}" method="get" role="search">
           <svg class="x-icon x-search__icon" viewBox="0 0 24 24"><use href="#i-search"></use></svg>
-          <input class="x-search__input" type="search" name="keyword" placeholder="搜索话题" autocomplete="off" />
+          <input class="x-search__input" type="search" name="keyword" placeholder="搜索话题" autocomplete="off" data-x-grid-filter />
         </form>
       </header>
 
@@ -32,6 +32,11 @@
           </span>
         </a>
       </section>
+
+      <div class="x-empty" data-x-grid-none hidden>
+        <h2>没有匹配的话题</h2>
+        <p>按回车在全部文章里搜索。</p>
+      </div>
 
       <div class="x-empty" th:if="${tags == null or #lists.isEmpty(tags)}">
         <h2>还没有话题</h2>

@@ -33,7 +33,7 @@
     th:href="@{/search}"
     aria-label="搜索"
     th:if="${(theme.config.features?.enable_search == null or theme.config.features.enable_search)
-            and (theme.config.navigation?.nav_search == null or theme.config.navigation.nav_search == 'main')}"
+            and theme.config.navigation?.nav_search == 'main'}"
   >
     <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-grok"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-grok-f"></use></svg>
   </a>

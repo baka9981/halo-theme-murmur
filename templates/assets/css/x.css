@@ -2197,7 +2197,8 @@ body.x-has-modal {
   height: 100%;
 }
 .x-edit__avatar-box .x-avatar {
-  display: block;
+  display: grid;
+  place-items: center;
   width: 100%;
   height: 100%;
   font-size: 34px;
@@ -2939,4 +2940,8 @@ html[data-splash-skip] .x-splash {
   .x-splash {
     display: none;
   }
+}
+
+.x-grid__item[hidden] {
+  display: none;
 }

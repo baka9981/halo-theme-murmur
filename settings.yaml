@@ -352,7 +352,8 @@ spec:
         - $formkit: radio
           name: nav_search
           label: 搜索
-          value: main
+          help: 「探索」页顶部已经有搜索框（和 X 一样），所以默认隐藏这个单独的入口
+          value: hide
           options:
             - label: 常驻显示
               value: main

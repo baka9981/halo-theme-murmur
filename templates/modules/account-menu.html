@@ -44,4 +44,9 @@
       <span th:text="${mi.label}"></span>
     </a>
   </th:block>
+
+  <a class="x-account-menu__item" th:href="@{/logout}">
+    <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-logout"></use></svg>
+    <span th:text="${'退出 @' + handle}"></span>
+  </a>
 </div>
