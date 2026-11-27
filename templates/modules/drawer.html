@@ -1,0 +1,69 @@
+<!--
+  手机端侧边抽屉（X 手机版点左上角头像滑出来的那个）
+  ------------------------------------------------------------------
+  上面是账号（未登录时是登录 / 注册），中间是个人资料、书签这些主入口，
+  下面接左栏「更多」里的杂项（显示、RSS、站点地图、用户中心、后台），最后是退出登录。
+  桌面端不显示（左栏都有）。
+-->
+<div
+  class="x-drawer"
+  th:fragment="drawer"
+  data-x-drawer
+  hidden
+  th:with="loginUri=${theme.config.routes?.login_uri ?: '/login'},
+           signupUri=${theme.config.routes?.signup_uri ?: '/signup'},
+           ucUri=${theme.config.routes?.uc_uri ?: '/uc'},
+           authorsUri=${theme.config.routes?.authors_uri ?: '/authors'},
+           showLogin=${theme.config.routes?.show_login_entry == null or theme.config.routes.show_login_entry},
+           showSignup=${site.allowRegistration and (theme.config.routes?.show_signup_entry == null or theme.config.routes.show_signup_entry)}"
+>
+  <div class="x-drawer__mask" data-x-drawer-close></div>
+  <aside class="x-drawer__panel" role="dialog" aria-modal="true" aria-label="账号菜单">
+    <!-- 已登录 -->
+    <th:block sec:authorize="isAuthenticated()">
+      <div
+        class="x-drawer__head"
+        th:with="me=${contributorFinder.getContributor(#authentication.name)},
+                 meName=${me != null and not #strings.isEmpty(me.displayName) ? me.displayName : #authentication.name},
+                 meHandle=${me != null and not #strings.isEmpty(me.name) ? me.name : #authentication.name},
+                 meInitial=${#strings.isEmpty(meName) ? 'U' : #strings.substring(meName, 0, 1)}"
+      >
+        <a th:href="@{${authorsUri + '/' + meHandle}}" class="x-drawer__avatar" th:aria-label="${meName}">
+          <img class="x-avatar x-avatar--40" th:if="${me != null and not #strings.isEmpty(me.avatar)}" th:src="@{${me.avatar}}" th:alt="${meName}" />
+          <span class="x-avatar x-avatar--40 x-avatar--fallback" th:unless="${me != null and not #strings.isEmpty(me.avatar)}" th:text="${meInitial}"></span>
+        </a>
+        <a class="x-drawer__name" th:href="@{${authorsUri + '/' + meHandle}}" th:text="${meName}"></a>
+        <span class="x-drawer__handle" th:text="${'@' + meHandle}"></span>
+      </div>
+    </th:block>
+    <!-- 未登录 -->
+    <th:block sec:authorize="isAnonymous()">
+      <div class="x-drawer__head" th:if="${showLogin}">
+        <span class="x-drawer__name" th:text="${site.title}"></span>
+        <div class="x-drawer__cta">
+          <a class="x-btn x-btn--primary" th:href="@{${loginUri}}">登录</a>
+          <a class="x-btn x-btn--outline" th:if="${showSignup}" th:href="@{${signupUri}}">注册</a>
+        </div>
+      </div>
+    </th:block>
+
+    <nav class="x-drawer__nav" aria-label="账号菜单">
+      <a class="x-drawer__item" sec:authorize="isAuthenticated()" th:href="@{${authorsUri + '/' + #authentication.name}}">
+        <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-profile"></use></svg><span>个人资料</span>
+      </a>
+      <a class="x-drawer__item" th:if="${not #strings.isEmpty(bookmarksUri)}" th:href="@{${bookmarksUri}}">
+        <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-bookmark"></use></svg><span>书签</span>
+      </a>
+      <a class="x-drawer__item" th:href="@{${site.routes?.tagsUri ?: '/tags'}}">
+        <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-hash"></use></svg><span>话题</span>
+      </a>
+      <hr class="x-nav-more__sep" />
+      <div class="x-drawer__misc">
+        <th:block th:replace="~{modules/left-nav :: moreMisc}"></th:block>
+      </div>
+      <a class="x-drawer__item" sec:authorize="isAuthenticated()" th:href="@{/logout}">
+        <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-logout"></use></svg><span>退出登录</span>
+      </a>
+    </nav>
+  </aside>
+</div>

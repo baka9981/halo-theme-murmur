@@ -83,7 +83,7 @@
           <time th:attr="datetime=${post.spec.publishTime}" th:text="${post.spec.publishTime}"></time>
           <span th:if="${showStats}">
             <span aria-hidden="true">·</span>
-            <span th:text="${#numbers.formatInteger(post.stats.visit, 1, 'COMMA') + ' 次查看'}"></span>
+            <span><strong class="x-detail__num" th:text="${#numbers.formatInteger(post.stats.visit, 1, 'COMMA')}"></strong> 次查看</span>
           </span>
         </div>
 
@@ -112,12 +112,6 @@
             </span>
             <span class="x-action__count" th:if="${showStats and post.stats.upvote > 0}" th:text="${post.stats.upvote}"></span>
           </button>
-          <a class="x-action x-action--views" href="javascript:void(0)" aria-label="浏览">
-            <span class="x-action__icon">
-              <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-views"></use></svg>
-            </span>
-            <span class="x-action__count" th:text="${post.stats.visit}"></span>
-          </a>
           <span class="x-action__spacer"></span>
           <button class="x-action x-action--bookmark" type="button" data-x-action="bookmark" aria-label="收藏">
             <span class="x-action__icon">

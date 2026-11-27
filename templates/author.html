@@ -25,6 +25,8 @@
       authorWebsite=${author != null and author.metadata != null and author.metadata.annotations != null and author.metadata.annotations['website'] != null ? author.metadata.annotations['website'] : ''},
       authorWebsiteLabel=${#strings.replace(#strings.replace(authorWebsite, 'https://', ''), 'http://', '')},
       canEdit=${theme.config.features?.enable_profile_edit == null or theme.config.features.enable_profile_edit},
+      hasFeed=${pluginFinder.available('PluginFeed')},
+      authorFeed=${hasFeed ? '/feed/authors/' + authorHandle + '.xml' : ''},
       isSelf=${#authentication != null and #authentication.isAuthenticated() and #authentication.name == authorHandle},
       allMine=${author != null ? postFinder.list({page: 1, size: 500, ownerName: authorHandle}) : null},
       hasAllMine=${allMine != null and allMine.items != null and !#lists.isEmpty(allMine.items)},
@@ -41,6 +43,9 @@
           <h1 class="x-topbar__title" th:text="${authorName}"></h1>
           <span class="x-topbar__sub" th:text="${postTotal + ' 篇帖子'}"></span>
         </div>
+        <a class="x-iconbtn x-topbar__end x-profile__search" th:href="@{/search}" aria-label="搜索" title="搜索">
+          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-search"></use></svg>
+        </a>
         <div th:replace="~{modules/account :: actions}"></div>
       </div>
     </header>
@@ -58,6 +63,18 @@
           th:alt="${authorName}"
         />
         <span class="x-avatar x-avatar--96 x-avatar--fallback x-profile__avatar" th:unless="${not #strings.isEmpty(authorAvatar)}" th:text="${initial}"></span>
+        <div class="x-profile__acts">
+        <!-- 「…」：复制主页链接 / 订阅 RSS / 关于此账号 -->
+        <button
+          class="x-iconbtn x-iconbtn--ring"
+          type="button"
+          data-x-action="author-menu"
+          aria-label="更多"
+          aria-haspopup="true"
+          th:attr="data-rss=${authorFeed}"
+        >
+          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-more"></use></svg>
+        </button>
         <!-- 作者本人：直接在主页改资料，不必再跑去个人中心 -->
         <button
           class="x-btn x-btn--outline x-profile__edit"
@@ -68,11 +85,12 @@
         <!-- 别人看作者主页：X 这里是「关注」，博客对应的是订阅 RSS -->
         <a
           class="x-btn x-btn--inverse x-profile__edit"
-          th:if="${!isSelf and pluginFinder.available('PluginFeed')}"
-          th:href="@{/rss.xml}"
+          th:if="${!isSelf and hasFeed}"
+          th:href="@{${authorFeed}}"
           target="_blank"
           rel="noopener"
         >订阅</a>
+        </div>
       </div>
       <div class="x-profile__info">
         <h2 class="x-profile__name">
@@ -93,17 +111,23 @@
           </span>
 
           <!-- 加入日期 -->
-          <span class="x-profile__meta-item" th:if="${showJoinDate and not #strings.isEmpty(authorJoinDate)}">
+          <button
+            type="button"
+            class="x-profile__meta-item x-profile__meta-btn"
+            th:if="${showJoinDate and not #strings.isEmpty(authorJoinDate)}"
+            data-x-modal-open="about"
+            title="关于此账号"
+          >
             <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-calendar"></use></svg>
             <span>
               加入于
               <span
-                data-x-date="yyyy-MM-dd"
+                data-x-date="yyyy年M月"
                 th:attr="data-datetime=${authorJoinDate}"
                 th:text="${authorJoinDate}"
               >—</span>
             </span>
-          </span>
+          </button>
 
           <!-- 网站：取自 User 的 website 注解，社区插件（如 halo-plugin-X）或后台编辑用户时写入 -->
           <a
@@ -182,6 +206,68 @@
       <a class="x-btn x-btn--outline" th:if="${posts.hasPrevious()}" th:href="@{${posts.prevUrl}}">上一页</a>
       <span class="x-loadmore__page" th:text="${posts.page + ' / ' + posts.totalPages}"></span>
       <a class="x-btn x-btn--outline" th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}">下一页</a>
+    </div>
+
+    <!-- 关于此账号（点「加入于」或「…」里的入口打开） -->
+    <div class="x-modal" data-x-modal="about" hidden>
+      <div class="x-modal__mask" data-x-modal-close></div>
+      <div class="x-modal__panel x-modal__panel--about" role="dialog" aria-modal="true" aria-label="关于此账号">
+        <header class="x-modal__head">
+          <button class="x-iconbtn" type="button" data-x-modal-close aria-label="关闭">
+            <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-close"></use></svg>
+          </button>
+          <span class="x-modal__title">关于此账号</span>
+        </header>
+        <div class="x-modal__body x-about">
+          <div class="x-about__who">
+            <img class="x-avatar x-avatar--64" th:if="${not #strings.isEmpty(authorAvatar)}" th:src="@{${authorAvatar}}" th:alt="${authorName}" />
+            <span class="x-avatar x-avatar--64 x-avatar--fallback" th:unless="${not #strings.isEmpty(authorAvatar)}" th:text="${initial}"></span>
+            <span class="x-about__name">
+              <span th:text="${authorName}"></span>
+              <th:block th:replace="~{modules/verified :: badge(${authorHandle})}"></th:block>
+            </span>
+            <span class="x-about__handle" th:text="${'@' + authorHandle}"></span>
+          </div>
+          <p class="x-about__lead">下面是这个账号在本站的基本信息。</p>
+          <dl class="x-about__list">
+            <div class="x-about__row" th:if="${not #strings.isEmpty(authorJoinDate)}">
+              <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-calendar"></use></svg>
+              <div>
+                <dt>加入日期</dt>
+                <dd data-x-date="yyyy年M月d日" th:attr="data-datetime=${authorJoinDate}" th:text="${authorJoinDate}"></dd>
+              </div>
+            </div>
+            <div class="x-about__row" th:if="${not #strings.isEmpty(authorLocation)}">
+              <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-location"></use></svg>
+              <div>
+                <dt>所在地</dt>
+                <dd th:text="${authorLocation}"></dd>
+              </div>
+            </div>
+            <div class="x-about__row" th:if="${not #strings.isEmpty(authorWebsite)}">
+              <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-link"></use></svg>
+              <div>
+                <dt>网站</dt>
+                <dd><a class="x-profile__meta-link" th:href="${authorWebsite}" target="_blank" rel="noopener nofollow" th:text="${authorWebsiteLabel}"></a></dd>
+              </div>
+            </div>
+            <div class="x-about__row">
+              <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-compose"></use></svg>
+              <div>
+                <dt>已发布</dt>
+                <dd th:text="${postTotal + ' 篇帖子'}"></dd>
+              </div>
+            </div>
+            <div class="x-about__row">
+              <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-heart"></use></svg>
+              <div>
+                <dt>互动</dt>
+                <dd th:text="${likeTotal + ' 获赞 · ' + visitTotal + ' 次浏览'}"></dd>
+              </div>
+            </div>
+          </dl>
+        </div>
+      </div>
     </div>
 
     <!-- 编辑个人资料弹层（仅作者本人） -->

@@ -116,9 +116,19 @@
         <span class="x-nav__label">搜索</span>
       </a>
     </li>
-    <!-- 通知：对接 Halo 原生通知中心，未登录不显示 -->
+    <!-- 通知：对接 Halo 原生通知中心，未登录不显示。
+         建了「通知」页面就和 X 一样跳到那一页；没建就还是左栏弹出的通知面板 -->
     <th:block sec:authorize="isAuthenticated()">
-      <li class="x-nav__notify" th:if="${showNotifyNav}">
+      <li th:if="${showNotifyNav and not #strings.isEmpty(notifyPageUri)}">
+        <a class="x-nav__item" th:href="@{${notifyPageUri}}" data-nav="notifications" th:attr="data-x-notify-user=${#authentication.name}">
+          <span class="x-nav__icon">
+            <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-bell"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-bell-f"></use></svg>
+            <span class="x-nav__badge" data-x-notify-badge hidden></span>
+          </span>
+          <span class="x-nav__label">通知</span>
+        </a>
+      </li>
+      <li class="x-nav__notify" th:if="${showNotifyNav and #strings.isEmpty(notifyPageUri)}">
         <button
           class="x-nav__item"
           type="button"
@@ -135,6 +145,16 @@
         <div th:replace="~{modules/notifications-panel :: panel(${#authentication.name}, ${notificationsUri})}"></div>
       </li>
     </th:block>
+
+    <!-- 书签：存在本机浏览器里，未登录也能用 -->
+    <li th:if="${not #strings.isEmpty(bookmarksUri)}">
+      <a class="x-nav__item" th:href="@{${bookmarksUri}}" data-nav="bookmarks">
+        <span class="x-nav__icon">
+          <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-bookmark"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-bookmark-f"></use></svg>
+        </span>
+        <span class="x-nav__label">书签</span>
+      </a>
+    </li>
 
     <!-- 自定义导航项（常驻） -->
     <th:block th:if="${hasCustomNav}">
@@ -156,56 +176,73 @@
       </li>
     </th:block>
 
-    <li th:if="${hasMoreItems and showMoreNav}">
-      <button class="x-nav__item" type="button" data-x-action="nav-more" data-nav="more">
+    <!-- 个人资料：登录后去自己的作者主页 -->
+    <li sec:authorize="isAuthenticated()">
+      <a class="x-nav__item" th:href="@{${authorsUri + '/' + #authentication.name}}" data-nav="profile">
+        <span class="x-nav__icon">
+          <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-profile"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-profile-f"></use></svg>
+        </span>
+        <span class="x-nav__label">个人资料</span>
+      </a>
+    </li>
+
+    <!-- 更多：和 X 一样常驻。上半部分是站长折叠进来的导航项，下面是显示、快捷键、订阅这些杂项 -->
+    <li th:if="${showMoreNav}">
+      <button class="x-nav__item" type="button" data-x-action="nav-more" data-nav="more" aria-haspopup="true">
         <span class="x-nav__icon">
           <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-more-circle"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-more-circle-f"></use></svg>
         </span>
         <span class="x-nav__label">更多</span>
       </button>
 
-      <!-- 被折叠进「更多」的导航项 -->
       <div class="x-nav-more" data-x-nav-more hidden>
-        <a class="x-nav-more__item" th:if="${navHome == 'more'}" th:href="@{/}">
-          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-home"></use></svg><span>主页</span>
-        </a>
-        <a class="x-nav-more__item" th:if="${navMoments == 'more' and showMomentsNav}" th:href="@{${momentsUri}}">
-          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-sparkle"></use></svg><span>瞬间</span>
-        </a>
-        <a class="x-nav-more__item" th:if="${navExplore == 'more'}" th:href="@{${site.routes?.categoriesUri ?: '/categories'}}">
-          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-search"></use></svg><span>探索</span>
-        </a>
-        <a class="x-nav-more__item" th:if="${navTopics == 'more'}" th:href="@{${site.routes?.tagsUri ?: '/tags'}}">
-          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-hash"></use></svg><span>话题</span>
-        </a>
-        <a class="x-nav-more__item" th:if="${navTimeline == 'more'}" th:href="@{${site.routes?.archivesUri ?: '/archives'}}">
-          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-clock"></use></svg><span>时间线</span>
-        </a>
-        <a class="x-nav-more__item" th:if="${navSearch == 'more' and showSearchNav}" th:href="@{/search}">
-          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-grok"></use></svg><span>搜索</span>
-        </a>
-
-        <!-- 自定义导航项（折叠） -->
-        <th:block th:if="${hasCustomNav}">
-          <a
-            class="x-nav-more__item"
-            th:each="cn : ${customNav}"
-            th:if="${cn.pos == 'more' and cn.label != null and cn.label != '' and cn.url != null and cn.url != ''}"
-            th:href="@{${cn.url}}"
-            th:target="${#strings.startsWith(cn.url, 'http') ? '_blank' : null}"
-            th:rel="${#strings.startsWith(cn.url, 'http') ? 'noopener' : null}"
-          >
-            <svg class="x-icon" viewBox="0 0 24 24"><use th:href="${'#' + (cn.icon != null and cn.icon != '' ? cn.icon : 'i-hash')}"></use></svg>
-            <span th:text="${cn.label}"></span>
+        <th:block th:if="${hasMoreItems}">
+          <a class="x-nav-more__item" th:if="${navHome == 'more'}" th:href="@{/}">
+            <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-home"></use></svg><span>主页</span>
           </a>
+          <a class="x-nav-more__item" th:if="${navMoments == 'more' and showMomentsNav}" th:href="@{${momentsUri}}">
+            <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-sparkle"></use></svg><span>瞬间</span>
+          </a>
+          <a class="x-nav-more__item" th:if="${navExplore == 'more'}" th:href="@{${site.routes?.categoriesUri ?: '/categories'}}">
+            <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-search"></use></svg><span>探索</span>
+          </a>
+          <a class="x-nav-more__item" th:if="${navTopics == 'more'}" th:href="@{${site.routes?.tagsUri ?: '/tags'}}">
+            <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-hash"></use></svg><span>话题</span>
+          </a>
+          <a class="x-nav-more__item" th:if="${navTimeline == 'more'}" th:href="@{${site.routes?.archivesUri ?: '/archives'}}">
+            <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-clock"></use></svg><span>时间线</span>
+          </a>
+          <a class="x-nav-more__item" th:if="${navSearch == 'more' and showSearchNav}" th:href="@{/search}">
+            <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-grok"></use></svg><span>搜索</span>
+          </a>
+
+          <!-- 自定义导航项（折叠） -->
+          <th:block th:if="${hasCustomNav}">
+            <a
+              class="x-nav-more__item"
+              th:each="cn : ${customNav}"
+              th:if="${cn.pos == 'more' and cn.label != null and cn.label != '' and cn.url != null and cn.url != ''}"
+              th:href="@{${cn.url}}"
+              th:target="${#strings.startsWith(cn.url, 'http') ? '_blank' : null}"
+              th:rel="${#strings.startsWith(cn.url, 'http') ? 'noopener' : null}"
+            >
+              <svg class="x-icon" viewBox="0 0 24 24"><use th:href="${'#' + (cn.icon != null and cn.icon != '' ? cn.icon : 'i-hash')}"></use></svg>
+              <span th:text="${cn.label}"></span>
+            </a>
+          </th:block>
+          <hr class="x-nav-more__sep" />
         </th:block>
+
+        <th:block th:replace="~{modules/left-nav :: moreMisc}"></th:block>
       </div>
     </li>
   </ul>
 
   <!-- 发帖：和 X 一样在导航下面放一个大按钮。
-       装了瞬间插件且开启站内发布时打开发瞬间弹层，否则去后台写文章 -->
-  <th:block sec:authorize="isAuthenticated()">
+       装了瞬间插件且开启站内发布时打开发瞬间弹层，否则去写文章。
+       只给能写文章的角色看：超级管理员 / 文章管理员去后台编辑器，作者 / 投稿者去用户中心编辑器；
+       注册进来的访客（guest）只能评论，不显示 -->
+  <th:block sec:authorize="hasAnyRole('super-role','post-editor','post-author','post-contributor')">
     <button
       class="x-btn x-btn--primary x-post-btn"
       type="button"
@@ -217,16 +254,17 @@
       <span class="x-post-btn__full">发帖</span>
       <svg class="x-icon x-post-btn__icon" viewBox="0 0 24 24"><use href="#i-feather"></use></svg>
     </button>
-    <a
-      class="x-btn x-btn--primary x-post-btn"
-      th:unless="${pluginFinder.available('PluginMoments') and (theme.config.moments?.enable_moment_publish ?: theme.config.features?.enable_moment_publish ?: true)
-                   and (theme.config.moments?.enable_inline_compose ?: theme.config.features?.enable_inline_compose ?: true)}"
-      href="/console/posts/editor"
-      aria-label="发帖"
-    >
-      <span class="x-post-btn__full">发帖</span>
-      <svg class="x-icon x-post-btn__icon" viewBox="0 0 24 24"><use href="#i-feather"></use></svg>
-    </a>
+    <th:block th:unless="${pluginFinder.available('PluginMoments') and (theme.config.moments?.enable_moment_publish ?: theme.config.features?.enable_moment_publish ?: true)
+                   and (theme.config.moments?.enable_inline_compose ?: theme.config.features?.enable_inline_compose ?: true)}">
+      <a class="x-btn x-btn--primary x-post-btn" sec:authorize="hasAnyRole('super-role','post-editor')" href="/console/posts/editor" aria-label="发帖">
+        <span class="x-post-btn__full">发帖</span>
+        <svg class="x-icon x-post-btn__icon" viewBox="0 0 24 24"><use href="#i-feather"></use></svg>
+      </a>
+      <a class="x-btn x-btn--primary x-post-btn" sec:authorize="hasAnyRole('post-author','post-contributor') and !hasAnyRole('super-role','post-editor')" href="/uc/posts/editor" aria-label="发帖">
+        <span class="x-post-btn__full">发帖</span>
+        <svg class="x-icon x-post-btn__icon" viewBox="0 0 24 24"><use href="#i-feather"></use></svg>
+      </a>
+    </th:block>
   </th:block>
 
   <!-- 已登录：显示当前登录用户 -->
@@ -280,3 +318,33 @@
     </div>
   </th:block>
 </nav>
+
+<!-- 「更多」菜单的杂项（左栏「更多」和手机端侧边抽屉共用） -->
+<th:block th:fragment="moreMisc">
+  <button
+    class="x-nav-more__item"
+    type="button"
+    data-x-action="theme"
+    th:if="${theme.config.appearance?.allow_visitor_switch == true}"
+  >
+    <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-sun"></use></svg><span>显示</span>
+  </button>
+  <button class="x-nav-more__item x-nav-more__item--desk" type="button" data-x-modal-open="shortcuts">
+    <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-keyboard"></use></svg><span>键盘快捷键</span>
+  </button>
+  <a class="x-nav-more__item" th:href="@{${site.routes?.archivesUri ?: '/archives'}}">
+    <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-clock"></use></svg><span>归档</span>
+  </a>
+  <a class="x-nav-more__item" th:if="${pluginFinder.available('PluginFeed')}" th:href="@{/rss.xml}" target="_blank" rel="noopener">
+    <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-rss"></use></svg><span>RSS 订阅</span>
+  </a>
+  <a class="x-nav-more__item" th:if="${pluginFinder.available('PluginSitemap')}" th:href="@{/sitemap.xml}" target="_blank" rel="noopener">
+    <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-link"></use></svg><span>站点地图</span>
+  </a>
+  <a class="x-nav-more__item" sec:authorize="isAuthenticated()" th:href="@{${theme.config.routes?.uc_uri ?: '/uc'}}">
+    <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-gear"></use></svg><span>用户中心</span>
+  </a>
+  <a class="x-nav-more__item" sec:authorize="hasAnyRole('super-role','post-editor')" href="/console">
+    <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-dashboard"></use></svg><span>后台</span>
+  </a>
+</th:block>

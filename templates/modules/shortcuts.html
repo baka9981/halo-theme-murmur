@@ -1,0 +1,41 @@
+<!--
+  键盘快捷键弹层（按 ? 或「更多 → 键盘快捷键」打开），对照 X 的快捷键表，
+  只列这个博客真正支持的那些
+-->
+<div class="x-modal" th:fragment="modal" data-x-modal="shortcuts" hidden>
+  <div class="x-modal__mask" data-x-modal-close></div>
+  <div class="x-modal__panel x-modal__panel--shortcuts" role="dialog" aria-modal="true" aria-label="键盘快捷键">
+    <header class="x-modal__head">
+      <button class="x-iconbtn" type="button" data-x-modal-close aria-label="关闭">
+        <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-close"></use></svg>
+      </button>
+      <span class="x-modal__title">键盘快捷键</span>
+    </header>
+    <div class="x-modal__body x-shortcuts">
+      <section class="x-shortcuts__group">
+        <h3 class="x-shortcuts__title">导航</h3>
+        <dl>
+          <div><dt>快捷键帮助</dt><dd><kbd>?</kbd></dd></div>
+          <div><dt>下一条帖子</dt><dd><kbd>j</kbd></dd></div>
+          <div><dt>上一条帖子</dt><dd><kbd>k</kbd></dd></div>
+          <div><dt>搜索</dt><dd><kbd>/</kbd></dd></div>
+          <div><dt>主页</dt><dd><kbd>g</kbd> <kbd>h</kbd></dd></div>
+          <div><dt>探索</dt><dd><kbd>g</kbd> <kbd>e</kbd></dd></div>
+          <div sec:authorize="isAuthenticated()"><dt>通知</dt><dd><kbd>g</kbd> <kbd>n</kbd></dd></div>
+          <div><dt>书签</dt><dd><kbd>g</kbd> <kbd>b</kbd></dd></div>
+          <div sec:authorize="isAuthenticated()"><dt>个人资料</dt><dd><kbd>g</kbd> <kbd>p</kbd></dd></div>
+        </dl>
+      </section>
+      <section class="x-shortcuts__group">
+        <h3 class="x-shortcuts__title">操作</h3>
+        <dl>
+          <div sec:authorize="hasAnyRole('super-role','post-editor','post-author','post-contributor')"><dt>发新帖</dt><dd><kbd>n</kbd></dd></div>
+          <div><dt>喜欢</dt><dd><kbd>l</kbd></dd></div>
+          <div><dt>加入书签</dt><dd><kbd>b</kbd></dd></div>
+          <div><dt>打开帖子详情</dt><dd><kbd>o</kbd> / <kbd>Enter</kbd></dd></div>
+          <div><dt>关闭弹层</dt><dd><kbd>Esc</kbd></dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
+</div>

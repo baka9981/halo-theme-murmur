@@ -20,6 +20,18 @@
   >
     <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-search"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-search-f"></use></svg>
   </a>
+  <!-- 通知：和 X 手机版一样在底栏，带未读数 -->
+  <a
+    class="x-tabbar__item"
+    sec:authorize="isAuthenticated()"
+    th:href="@{${not #strings.isEmpty(notifyPageUri) ? notifyPageUri : (theme.config.routes?.uc_uri ?: '/uc') + '/notifications'}}"
+    th:attr="data-x-notify-user=${#authentication.name}"
+    data-nav="notifications"
+    aria-label="通知"
+  >
+    <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-bell"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-bell-f"></use></svg>
+    <span class="x-tabbar__badge" data-x-notify-badge hidden></span>
+  </a>
   <a class="x-tabbar__item" th:href="@{${site.routes?.tagsUri ?: '/tags'}}" aria-label="话题"
      th:if="${theme.config.navigation?.nav_topics == null or theme.config.navigation.nav_topics == 'main'}">
     <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-hash"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-hash-f"></use></svg>

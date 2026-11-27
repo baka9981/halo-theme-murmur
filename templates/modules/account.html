@@ -18,6 +18,9 @@
 >
   <!-- 未登录 -->
   <th:block sec:authorize="isAnonymous()">
+    <button class="x-iconbtn x-drawer-btn" type="button" data-x-action="drawer" aria-label="打开菜单" aria-haspopup="dialog">
+      <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-profile"></use></svg>
+    </button>
     <th:block th:if="${showLogin}">
       <a class="x-btn x-btn--primary x-btn--sm x-account-bar__cta" th:href="@{${loginUri}}">登录</a>
       <a
@@ -36,11 +39,14 @@
                meHandle=${me != null and not #strings.isEmpty(me.name) ? me.name : #authentication.name},
                meInitial=${#strings.isEmpty(meName) ? 'U' : #strings.substring(meName, 0, 1)}"
     >
-      <a
-        class="x-avatar-btn"
-        th:href="@{${authorsUri + '/' + meHandle}}"
+      <!-- 只在手机上出现：左上角头像，点开侧边抽屉（和 X 手机版一样）；桌面端左下角已有账号 -->
+      <button
+        class="x-avatar-btn x-drawer-btn"
+        type="button"
+        data-x-action="drawer"
         th:title="${meName}"
-        aria-label="我的主页"
+        aria-label="打开账号菜单"
+        aria-haspopup="dialog"
       >
         <img
           class="x-avatar x-avatar--32"
@@ -53,20 +59,9 @@
           th:unless="${me != null and not #strings.isEmpty(me.avatar)}"
           th:text="${meInitial}"
         ></span>
-        <span class="x-avatar-btn__name" th:text="${meName}"></span>
-      </a>
+      </button>
     </th:block>
   </th:block>
 
-  <!-- 配色方案切换：只有站长打开「允许访客自行切换配色」时才出现，
-       否则全站配色由主题设置说了算 -->
-  <button
-    class="x-iconbtn"
-    type="button"
-    th:if="${theme.config.appearance?.allow_visitor_switch == true}"
-    data-x-action="theme"
-    aria-label="切换配色方案"
-  >
-    <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-sun"></use></svg>
-  </button>
+  <!-- 配色切换已挪到左栏「更多 → 显示」（手机在侧边抽屉里），和 X 一样 -->
 </div>

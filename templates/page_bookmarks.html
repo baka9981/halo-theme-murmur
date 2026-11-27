@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html
+  xmlns:th="https://www.thymeleaf.org"
+  th:replace="~{layout :: html(head = ~{::head}, content = ~{::content})}"
+>
+  <th:block th:fragment="head">
+    <title th:text="${singlePage.spec.title + ' / ' + site.title}"></title>
+  </th:block>
+  <!--
+    书签页（独立页面模板）
+    ------------------------------------------------------------------
+    博客没有服务端收藏，书签和「喜欢」都存在访客自己浏览器的 localStorage 里：
+      x-saved:<文章名>      收藏时间戳（老版本存的是 '1'）
+      x-liked:post:<文章名>  '1'
+    所以这里服务端先把最近的文章全部渲染出来（隐藏），由脚本按 localStorage 挑出来显示。
+  -->
+  <th:block
+    th:fragment="content"
+    th:with="all=${postFinder.list(1, 500)},
+             meHandle=${#authentication != null and #authentication.isAuthenticated() and #authentication.name != 'anonymousUser' ? #authentication.name : ''}"
+  >
+    <div data-x-saved-scope>
+      <header class="x-topbar x-topbar--detail">
+        <div class="x-topbar__row">
+          <a class="x-iconbtn" href="/" data-x-action="back" aria-label="返回">
+            <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-back"></use></svg>
+          </a>
+          <div class="x-topbar__headline">
+            <h1 class="x-topbar__title" th:text="${singlePage.spec.title}">书签</h1>
+            <span class="x-topbar__sub" th:if="${not #strings.isEmpty(meHandle)}" th:text="${'@' + meHandle}"></span>
+            <span class="x-topbar__sub" th:if="${#strings.isEmpty(meHandle)}">保存在这台设备上</span>
+          </div>
+          <div th:replace="~{modules/account :: actions}"></div>
+        </div>
+        <form class="x-search x-search--inline" role="search" data-x-saved-search>
+          <svg class="x-icon x-search__icon" viewBox="0 0 24 24"><use href="#i-search"></use></svg>
+          <input class="x-search__input" type="search" placeholder="搜索书签" autocomplete="off" aria-label="搜索书签" />
+        </form>
+        <nav class="x-tabs" role="tablist">
+          <button class="x-tab is-active" type="button" role="tab" aria-selected="true" data-x-saved-tab="bookmarks">书签</button>
+          <button class="x-tab" type="button" role="tab" aria-selected="false" data-x-saved-tab="likes">喜欢</button>
+        </nav>
+      </header>
+
+      <div class="x-timeline" data-x-saved-list>
+        <th:block th:if="${all != null and all.items != null}" th:each="post : ${all.items}">
+          <div th:replace="~{modules/post-card :: card(${post})}"></div>
+        </th:block>
+      </div>
+
+      <div class="x-empty x-empty--hero" data-x-saved-empty="bookmarks" hidden>
+        <h2>保存帖子以便日后查看</h2>
+        <p>不要让好帖子溜走！点帖子下方的书签图标，它就会出现在这里，方便以后轻松找到。</p>
+      </div>
+      <div class="x-empty x-empty--hero" data-x-saved-empty="likes" hidden>
+        <h2>还没有喜欢的帖子</h2>
+        <p>点帖子下方的爱心，喜欢过的帖子会出现在这里。</p>
+      </div>
+      <div class="x-empty" data-x-saved-empty="search" hidden>
+        <h2>没有找到匹配的帖子</h2>
+        <p>换个关键词试试。</p>
+      </div>
+      <p class="x-saved-note">书签和喜欢只保存在这台设备的浏览器里，换设备或清除浏览器数据后不会保留。</p>
+    </div>
+  </th:block>
+</html>

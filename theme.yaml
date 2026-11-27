@@ -14,7 +14,7 @@ spec:
   logo: "/themes/theme-murmur/assets/images/logo.svg"
   settingName: "theme-murmur-setting"
   configMapName: "theme-murmur-configmap"
-  version: "1.1.0"
+  version: "1.2.0"
   requires: ">=2.26.0"
   license:
     - name: "MIT"
@@ -28,3 +28,9 @@ spec:
       - name: "个人主页"
         description: "以 X 个人主页的卡片样式渲染独立页面，带封面图与账号信息区"
         file: page_profile.html
+      - name: "书签"
+        description: "访客在本机收藏 / 喜欢过的帖子（存在浏览器 localStorage）。建一个别名为 bookmarks 的独立页面并选这个模板，左栏会自动出现「书签」"
+        file: page_bookmarks.html
+      - name: "通知"
+        description: "登录用户的 Halo 站内通知，带「全部 / 提及」标签。建一个别名为 notifications 的独立页面并选这个模板，左栏的「通知」会改成跳到这一页"
+        file: page_notifications.html

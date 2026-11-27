@@ -16,15 +16,16 @@
                allTags=${tagFinder.listAll()}"
     >
       <div data-x-pane-scope>
+      <!-- X 的探索页顶栏第一行就是搜索框，没有「探索」标题 -->
       <header class="x-topbar">
-        <div class="x-topbar__row">
-          <h1 class="x-topbar__title">探索</h1>
+        <h1 class="x-sr-only">探索</h1>
+        <div class="x-topbar__row x-topbar__row--search">
+          <form class="x-search x-topbar__search" th:action="@{/search}" method="get" role="search">
+            <svg class="x-icon x-search__icon" viewBox="0 0 24 24"><use href="#i-search"></use></svg>
+            <input class="x-search__input" type="search" name="keyword" placeholder="搜索" autocomplete="off" aria-label="搜索" />
+          </form>
           <div th:replace="~{modules/account :: actions}"></div>
         </div>
-        <form class="x-search x-search--inline" th:action="@{/search}" method="get" role="search">
-          <svg class="x-icon x-search__icon" viewBox="0 0 24 24"><use href="#i-search"></use></svg>
-          <input class="x-search__input" type="search" name="keyword" placeholder="搜索文章" autocomplete="off" />
-        </form>
         <nav class="x-tabs x-tabs--scroll" role="tablist" data-x-panes>
           <button class="x-tab is-active" type="button" role="tab" aria-selected="true" data-x-pane="foryou">为你推荐</button>
           <button class="x-tab" type="button" role="tab" aria-selected="false" data-x-pane="trending">热门</button>
@@ -47,12 +48,15 @@
         <th:block th:if="${allTags != null and !#lists.isEmpty(allTags)}">
           <h2 class="x-section-title">正在流行</h2>
           <ul class="x-trends x-trends--wide">
-            <li class="x-trends__item" th:each="tag, iter : ${allTags}" th:if="${iter.index < 8}">
+            <li class="x-trends__item" th:each="tag, iter : ${allTags}" th:if="${iter.index < 8}" th:attr="data-x-trend=${tag.metadata.name}">
               <a class="x-trends__link" th:href="@{${tag.status.permalink}}">
                 <span class="x-trends__meta" th:text="${(iter.index + 1) + ' · 话题'}"></span>
                 <span class="x-trends__name" th:text="${'#' + tag.spec.displayName}"></span>
                 <span class="x-trends__count" th:text="${tag.postCount + ' 篇帖子'}"></span>
               </a>
+              <button class="x-iconbtn x-trends__more" type="button" data-x-action="trend-menu" aria-label="更多" aria-haspopup="true">
+                <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-more"></use></svg>
+              </button>
             </li>
           </ul>
           <a class="x-card__more x-section-more" th:href="@{${site.routes?.tagsUri ?: '/tags'}}">显示更多</a>

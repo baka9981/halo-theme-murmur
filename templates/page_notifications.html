@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html
+  xmlns:th="https://www.thymeleaf.org"
+  th:replace="~{layout :: html(head = ~{::head}, content = ~{::content})}"
+>
+  <th:block th:fragment="head">
+    <title th:text="${singlePage.spec.title + ' / ' + site.title}"></title>
+  </th:block>
+  <!--
+    通知页（独立页面模板）
+    ------------------------------------------------------------------
+    数据来自 Halo 原生通知中心（和左栏通知面板同一套接口），由脚本拉取渲染：
+      GET .../userspaces/{用户名}/notifications
+    「提及」：Halo 的通知没有提及类型，按标题里的「回复 / 提到 / 评论」筛选。
+    右上角齿轮去用户中心的「通知设置」。
+  -->
+  <th:block
+    th:fragment="content"
+    th:with="ucUri=${theme.config.routes?.uc_uri ?: '/uc'},
+             loginUri=${theme.config.routes?.login_uri ?: '/login'}"
+  >
+    <header class="x-topbar x-topbar--detail">
+      <div class="x-topbar__row">
+        <a class="x-iconbtn x-topbar__back-m" href="/" data-x-action="back" aria-label="返回">
+          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-back"></use></svg>
+        </a>
+        <h1 class="x-topbar__title" th:text="${singlePage.spec.title}">通知</h1>
+        <a
+          class="x-iconbtn x-topbar__end"
+          sec:authorize="isAuthenticated()"
+          th:href="@{${ucUri + '/profile'}(tab='notification-preferences')}"
+          aria-label="通知设置"
+          title="通知设置"
+        >
+          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-gear"></use></svg>
+        </a>
+      </div>
+      <nav class="x-tabs" role="tablist" sec:authorize="isAuthenticated()">
+        <button class="x-tab is-active" type="button" role="tab" aria-selected="true" data-x-notify-tab="all">全部</button>
+        <button class="x-tab" type="button" role="tab" aria-selected="false" data-x-notify-tab="mentions">提及</button>
+      </nav>
+    </header>
+
+    <th:block sec:authorize="isAuthenticated()">
+      <section class="x-notify-page" data-x-notify-page th:attr="data-x-notify-user=${#authentication.name}">
+        <div class="x-notify-page__bar">
+          <button class="x-notify__readall" type="button" data-x-action="notify-read-all">全部标为已读</button>
+        </div>
+        <div class="x-notify__status x-empty" data-x-notify-status>正在加载…</div>
+        <ul class="x-notify__list x-notify-page__list" data-x-notify-list hidden></ul>
+        <div class="x-empty x-empty--hero" data-x-notify-empty="mentions" hidden>
+          <h2>这里还没有提及</h2>
+          <p>有人回复你、评论你的帖子时，会显示在这里。</p>
+        </div>
+        <a class="x-notify__all" th:href="@{${ucUri + '/notifications'}}">在个人中心查看全部通知</a>
+      </section>
+    </th:block>
+
+    <div class="x-empty x-empty--hero" sec:authorize="isAnonymous()">
+      <h2>登录后查看通知</h2>
+      <p>评论被回复、帖子收到新评论时，你会在这里收到通知。</p>
+      <a class="x-btn x-btn--primary" th:href="@{${loginUri}(redirect_uri=${singlePage.status.permalink})}">登录</a>
+    </div>
+  </th:block>
+</html>

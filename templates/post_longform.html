@@ -54,7 +54,7 @@
           <time th:attr="datetime=${post.spec.publishTime}" th:text="${post.spec.publishTime}"></time>
           <span th:if="${theme.config.content?.show_stats ?: theme.config.features?.show_stats ?: true}">
             <span aria-hidden="true">·</span>
-            <span th:text="${#numbers.formatInteger(post.stats.visit, 1, 'COMMA') + ' 次查看'}"></span>
+            <span><strong class="x-detail__num" th:text="${#numbers.formatInteger(post.stats.visit, 1, 'COMMA')}"></strong> 次查看</span>
           </span>
         </div>
 
@@ -67,10 +67,6 @@
             <span class="x-action__icon"><svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-heart"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-heart-f"></use></svg></span>
             <span class="x-action__count" th:if="${post.stats.upvote > 0}" th:text="${post.stats.upvote}"></span>
           </button>
-          <a class="x-action x-action--views" href="javascript:void(0)" aria-label="浏览">
-            <span class="x-action__icon"><svg class="x-icon" viewBox="0 0 24 24"><use href="#i-views"></use></svg></span>
-            <span class="x-action__count" th:text="${post.stats.visit}"></span>
-          </a>
           <span class="x-action__spacer"></span>
           <button class="x-action x-action--share" type="button" th:attr="data-href=${post.status.permalink}" data-x-action="share" aria-label="分享">
             <span class="x-action__icon"><svg class="x-icon" viewBox="0 0 24 24"><use href="#i-share"></use></svg></span>

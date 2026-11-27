@@ -46,7 +46,7 @@
           logoText=${#strings.isEmpty(theme.config.brand?.logo_text) ? site.title : theme.config.brand.logo_text}"
       >
         <!--
-          跟随主题设置里的「站点标识」：X Logo / 自定义图片 / 文字。
+          跟随主题设置里的「站点标识」：气泡 Logo / 自定义图片 / 文字。
           注意：这里加的是 is-image / is-text，不要写成带双下划线的 BEM 类名 ——
           `__` 是 Thymeleaf 的预处理表达式分隔符，出现在 th: 属性的值里会让模板解析直接失败（认证页 500）。
         -->
@@ -71,9 +71,15 @@
             viewBox="0 0 24 24"
             aria-hidden="true"
           >
+            <!-- 和前台左上角同一个气泡 Logo（认证页没有 SVG 雪碧图，这里内联一份） -->
+            <mask id="x-gw-logo-mask">
+              <rect width="24" height="24" fill="#fff" />
+              <path d="M7.05 11.2c1.1-1.4 2.2-1.4 3.3 0s2.2 1.4 3.3 0 2.2-1.4 3.3 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" />
+            </mask>
             <path
               fill="currentColor"
-              d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+              mask="url(#x-gw-logo-mask)"
+              d="M12 3C6.75 3 3 6.58 3 11c0 2.3 1 4.36 2.68 5.83L5 21l4.2-2.27c.89.18 1.83.27 2.8.27 5.25 0 9-3.58 9-8s-3.75-8-9-8z"
             />
           </svg>
         </a>

@@ -15,10 +15,25 @@
       "
     >
       <!-- 顶栏 -->
-      <header class="x-topbar">
-        <div class="x-topbar__row">
-          <h1 class="x-topbar__title">主页</h1>
+      <!-- X 的主页顶栏：桌面端没有「主页」标题行，标签栏直接贴顶；
+           手机端第一行是左上角头像（打开侧边抽屉）+ 居中的 Logo -->
+      <header class="x-topbar x-topbar--home">
+        <h1 class="x-sr-only">主页</h1>
+        <div class="x-topbar__row x-topbar__row--mhome">
           <div th:replace="~{modules/account :: actions}"></div>
+          <a class="x-topbar__logo" th:href="@{/}" th:aria-label="${site.title}">
+            <img
+              class="x-logo__img"
+              th:if="${theme.config.brand?.logo_type == 'image' and not #strings.isEmpty(theme.config.brand?.logo_image)}"
+              th:src="@{${theme.config.brand.logo_image}}"
+              th:alt="${site.title}"
+            />
+            <svg
+              class="x-icon"
+              th:unless="${theme.config.brand?.logo_type == 'image' and not #strings.isEmpty(theme.config.brand?.logo_image)}"
+              viewBox="0 0 24 24"
+            ><use href="#i-logo"></use></svg>
+          </a>
         </div>
         <nav class="x-tabs" role="tablist">
           <button class="x-tab is-active" type="button" role="tab" data-x-tab="foryou">为你推荐</button>
@@ -89,6 +104,38 @@
           </div>
         </div>
       </div>
+
+      <!-- 没装瞬间插件：照 X 放一个「有什么新鲜事？」假发帖框，点了去写文章。
+           只给能写文章的角色（管理员去后台编辑器，作者 / 投稿者去用户中心编辑器）；访客看不到 -->
+      <th:block
+        th:unless="${pluginFinder.available('PluginMoments') and (theme.config.moments?.enable_moment_publish ?: theme.config.features?.enable_moment_publish ?: true)
+                     and (theme.config.moments?.show_composer ?: theme.config.layout?.show_composer ?: true)}"
+      >
+        <div
+          class="x-composer x-composer--write"
+          sec:authorize="hasAnyRole('super-role','post-editor','post-author','post-contributor')"
+          th:with="me=${contributorFinder.getContributor(#authentication.name)},
+                   meName=${me != null and not #strings.isEmpty(me.displayName) ? me.displayName : #authentication.name},
+                   meAvatar=${me != null ? me.avatar : ''},
+                   meInitial=${#strings.isEmpty(meName) ? 'U' : #strings.substring(meName, 0, 1)}"
+        >
+          <img class="x-avatar x-avatar--40" th:if="${not #strings.isEmpty(meAvatar)}" th:src="@{${meAvatar}}" th:alt="${meName}" />
+          <span class="x-avatar x-avatar--40 x-avatar--fallback" th:unless="${not #strings.isEmpty(meAvatar)}" th:text="${meInitial}"></span>
+          <div class="x-composer__body">
+            <a class="x-composer__placeholder" sec:authorize="hasAnyRole('super-role','post-editor')" href="/console/posts/editor">有什么新鲜事？</a>
+            <a class="x-composer__placeholder" sec:authorize="hasAnyRole('post-author','post-contributor') and !hasAnyRole('super-role','post-editor')" href="/uc/posts/editor">有什么新鲜事？</a>
+            <div class="x-composer__bar">
+              <div class="x-composer__icons" aria-hidden="true">
+                <span class="x-composer__icon"><svg class="x-icon" viewBox="0 0 24 24"><use href="#i-image"></use></svg></span>
+                <span class="x-composer__icon"><svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-hash"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-hash-f"></use></svg></span>
+                <span class="x-composer__icon"><svg class="x-icon" viewBox="0 0 24 24"><use href="#i-calendar"></use></svg></span>
+              </div>
+              <a class="x-btn x-btn--primary x-btn--sm" sec:authorize="hasAnyRole('super-role','post-editor')" href="/console/posts/editor">发帖</a>
+              <a class="x-btn x-btn--primary x-btn--sm" sec:authorize="hasAnyRole('post-author','post-contributor') and !hasAnyRole('super-role','post-editor')" href="/uc/posts/editor">发帖</a>
+            </div>
+          </div>
+        </div>
+      </th:block>
 
       <!-- 时间线 -->
       <div class="x-timeline" data-x-timeline>

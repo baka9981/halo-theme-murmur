@@ -15,7 +15,8 @@
     recentPosts=${postFinder.list(1, 30)},
     meName=${#authentication != null and #authentication.isAuthenticated() ? #authentication.name : ''},
     writerNames=${recentPosts != null and recentPosts.items != null ? #sets.toSet(recentPosts.items.?[owner != null].![owner.name]) : null},
-    suggestCount=${writerNames != null ? writerNames.size() - (writerNames.contains(meName) ? 1 : 0) : 0}
+    suggestCount=${writerNames != null ? writerNames.size() - (writerNames.contains(meName) ? 1 : 0) : 0},
+    isPostDetail=${post != null and post.owner != null}
   "
 >
   <div class="x-rail__sticky">
@@ -41,67 +42,40 @@
       </button>
     </form>
 
-    <!-- 账号卡片 -->
-    <section class="x-card x-card--account">
-      <!-- 已登录：展示当前登录用户 -->
-      <th:block sec:authorize="isAuthenticated()">
-        <th:block
-          th:with="me=${contributorFinder.getContributor(#authentication.name)},
-                   meName=${me != null and not #strings.isEmpty(me.displayName) ? me.displayName : #authentication.name},
-                   meHandle=${me != null and not #strings.isEmpty(me.name) ? me.name : #authentication.name},
-                   meAvatar=${me != null ? me.avatar : ''},
-                   meBio=${me != null ? me.bio : ''},
-                   meInitial=${#strings.isEmpty(meName) ? 'U' : #strings.substring(meName, 0, 1)}"
-        >
-          <div class="x-follow">
-            <img
-              class="x-avatar x-avatar--40"
-              th:if="${not #strings.isEmpty(meAvatar)}"
-              th:src="@{${meAvatar}}"
-              th:alt="${meName}"
-              loading="lazy"
-            />
-            <span class="x-avatar x-avatar--40 x-avatar--fallback" th:unless="${not #strings.isEmpty(meAvatar)}" th:text="${meInitial}"></span>
-            <div class="x-follow__meta">
-              <span class="x-follow__name">
-                <a th:href="@{${authorsUri + '/' + meHandle}}" th:text="${meName}"></a>
-                <th:block th:replace="~{modules/verified :: badge(${meHandle})}"></th:block>
-              </span>
-              <span class="x-follow__handle" th:text="${'@' + meHandle}"></span>
-            </div>
-            <a class="x-btn x-btn--outline x-follow__btn" th:href="@{${ucUri}}">个人中心</a>
-          </div>
-          <p
-            class="x-card__text"
-            th:if="${meBio != null and not #strings.isEmpty(meBio)}"
-            th:text="${meBio}"
-          ></p>
+    <!-- 帖子详情：和 X 一样把站点卡片换成「相关用户」（作者 + 协作者） -->
+    <section class="x-card" th:if="${isPostDetail}">
+      <h2 class="x-card__title">相关用户</h2>
+      <ul class="x-suggest">
+        <li th:replace="~{modules/right-rail :: relUser(${post.owner}, ${authorsUri})}"></li>
+        <th:block th:if="${post.contributors != null}" th:each="c, iter : ${post.contributors}">
+          <th:block th:if="${c != null and c.name != post.owner.name and iter.index < 4}">
+            <li th:replace="~{modules/right-rail :: relUser(${c}, ${authorsUri})}"></li>
+          </th:block>
         </th:block>
-      </th:block>
+      </ul>
+    </section>
 
-      <!-- 未登录：展示站点所有者 -->
-      <th:block sec:authorize="isAnonymous()">
-        <div class="x-follow">
-          <img
-            class="x-avatar x-avatar--40"
-            th:if="${not #strings.isEmpty(avatarUrl)}"
-            th:src="@{${avatarUrl}}"
-            th:alt="${displayName}"
-            loading="lazy"
-          />
-          <span class="x-avatar x-avatar--40 x-avatar--fallback" th:unless="${not #strings.isEmpty(avatarUrl)}" th:text="${initial}"></span>
-          <div class="x-follow__meta">
-            <span class="x-follow__name">
-              <span th:text="${displayName}"></span>
-              <th:block th:replace="~{modules/verified :: badge(${handle})}"></th:block>
-            </span>
-            <span class="x-follow__handle" th:text="${'@' + handle}"></span>
-          </div>
-          <a th:if="${pluginFinder.available('PluginFeed')}" class="x-btn x-btn--inverse x-follow__btn" th:href="@{/rss.xml}" target="_blank" rel="noopener">订阅</a>
+    <!-- 站点卡片：只给未登录访客看（登录后左下角已经有自己的账号，X 也不在右栏重复显示） -->
+    <section class="x-card x-card--account" sec:authorize="isAnonymous()" th:unless="${isPostDetail}">
+      <div class="x-follow">
+        <img
+          class="x-avatar x-avatar--40"
+          th:if="${not #strings.isEmpty(avatarUrl)}"
+          th:src="@{${avatarUrl}}"
+          th:alt="${displayName}"
+          loading="lazy"
+        />
+        <span class="x-avatar x-avatar--40 x-avatar--fallback" th:unless="${not #strings.isEmpty(avatarUrl)}" th:text="${initial}"></span>
+        <div class="x-follow__meta">
+          <span class="x-follow__name">
+            <span th:text="${displayName}"></span>
+            <th:block th:replace="~{modules/verified :: badge(${handle})}"></th:block>
+          </span>
+          <span class="x-follow__handle" th:text="${'@' + handle}"></span>
         </div>
-        <p class="x-card__text" th:if="${not #strings.isEmpty(bio)}" th:text="${bio}"></p>
-      </th:block>
-
+        <a th:if="${pluginFinder.available('PluginFeed')}" class="x-btn x-btn--inverse x-follow__btn" th:href="@{/rss.xml}" target="_blank" rel="noopener">订阅</a>
+      </div>
+      <p class="x-card__text" th:if="${not #strings.isEmpty(bio)}" th:text="${bio}"></p>
     </section>
 
     <!-- 站长自定义卡片：主题设置 → 布局 → 右栏自定义卡片 -->
@@ -128,17 +102,52 @@
       </section>
     </th:block>
 
+    <!-- 今日新闻：最近 3 篇帖子，右上角 × 关掉后当天不再出现（记在本机） -->
+    <section
+      class="x-card x-card--news"
+      data-x-news-card
+      hidden
+      th:if="${!isPostDetail and recentPosts != null and recentPosts.items != null and !#lists.isEmpty(recentPosts.items)}"
+    >
+      <div class="x-card__head">
+        <h2 class="x-card__title">今日新闻</h2>
+        <button class="x-iconbtn x-card__close" type="button" data-x-action="news-close" aria-label="关闭" title="关闭">
+          <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+      <ul class="x-railnews">
+        <th:block th:each="np, iter : ${recentPosts.items}">
+          <li
+            class="x-railnews__item"
+            th:if="${iter.index < 3}"
+            th:with="npCat=${np.categories != null and !#lists.isEmpty(np.categories) ? np.categories[0].spec.displayName : '博客'}"
+          >
+            <a class="x-railnews__link" th:href="@{${np.status.permalink}}">
+              <span class="x-railnews__title" th:text="${np.spec.title}"></span>
+              <span class="x-railnews__meta">
+                <time data-x-relative th:attr="datetime=${np.spec.publishTime}" th:text="${np.spec.publishTime}"></time>
+                <span th:text="${' · ' + npCat + ' · ' + np.stats.visit + ' 次查看'}"></span>
+              </span>
+            </a>
+          </li>
+        </th:block>
+      </ul>
+    </section>
+
     <!-- 正在发生 -->
     <th:block th:if="${theme.config.features?.enable_trends == null or theme.config.features.enable_trends}">
       <section class="x-card" th:if="${allTags != null and !#lists.isEmpty(allTags)}">
         <h2 class="x-card__title">正在发生</h2>
         <ul class="x-trends">
-          <li class="x-trends__item" th:each="tag, iter : ${allTags}" th:if="${iter.index < 5}">
+          <li class="x-trends__item" th:each="tag, iter : ${allTags}" th:if="${iter.index < 6}" th:attr="data-x-trend=${tag.metadata.name}">
             <a class="x-trends__link" th:href="@{${tag.status.permalink}}">
               <span class="x-trends__meta">话题 · 博客</span>
               <span class="x-trends__name" th:text="${'#' + tag.spec.displayName}"></span>
               <span class="x-trends__count" th:text="${tag.postCount + ' 篇帖子'}"></span>
             </a>
+            <button class="x-iconbtn x-trends__more" type="button" data-x-action="trend-menu" aria-label="更多" aria-haspopup="true">
+              <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-more"></use></svg>
+            </button>
           </li>
         </ul>
         <a class="x-card__more" th:href="@{${site.routes?.tagsUri ?: '/tags'}}">显示更多</a>
@@ -146,7 +155,7 @@
     </th:block>
 
     <!-- 推荐关注：最近发过帖子的作者（不含自己）。博客没有关注关系，按钮去作者主页 -->
-    <section class="x-card" th:if="${suggestCount > 0}">
+    <section class="x-card" th:if="${suggestCount > 0 and !isPostDetail}">
       <h2 class="x-card__title">推荐关注</h2>
       <ul class="x-suggest">
         <th:block th:each="wn, iter : ${writerNames}">
@@ -188,9 +197,32 @@
       <a th:href="@{${site.routes?.tagsUri ?: '/tags'}}">标签</a>
       <a th:if="${pluginFinder.available('PluginFeed')}" th:href="@{/rss.xml}" target="_blank" rel="noopener">RSS</a>
       <a th:href="@{/sitemap.xml}" target="_blank" rel="noopener">站点地图</a>
-      <a sec:authorize="isAuthenticated()" href="/console">后台</a>
+      <a sec:authorize="hasAnyRole('super-role','post-editor')" href="/console">后台</a>
       <span th:text="${'© ' + #dates.year(#dates.createNow()) + ' ' + site.title}"></span>
       <span>由 <a href="https://www.halo.run" target="_blank" rel="noopener">Halo</a> 驱动</span>
     </nav>
   </div>
 </div>
+
+<!-- 相关用户的一行：头像 + 名字 + @用户名 + 简介 -->
+<li
+  class="x-follow x-suggest__item x-suggest__item--bio"
+  th:fragment="relUser(ru, authorsUri)"
+  th:with="ruName=${#strings.isEmpty(ru.displayName) ? ru.name : ru.displayName},
+           ruInitial=${#strings.isEmpty(ruName) ? 'A' : #strings.substring(ruName, 0, 1)},
+           ruLink=${#strings.isEmpty(ru.permalink) ? authorsUri + '/' + ru.name : ru.permalink}"
+>
+  <a class="x-follow__avatar" th:href="@{${ruLink}}" th:aria-label="${ruName}">
+    <img class="x-avatar x-avatar--40" th:if="${not #strings.isEmpty(ru.avatar)}" th:src="@{${ru.avatar}}" th:alt="${ruName}" loading="lazy" />
+    <span class="x-avatar x-avatar--40 x-avatar--fallback" th:unless="${not #strings.isEmpty(ru.avatar)}" th:text="${ruInitial}"></span>
+  </a>
+  <div class="x-follow__meta">
+    <span class="x-follow__name">
+      <a th:href="@{${ruLink}}" th:text="${ruName}"></a>
+      <th:block th:replace="~{modules/verified :: badge(${ru.name})}"></th:block>
+    </span>
+    <span class="x-follow__handle" th:text="${'@' + ru.name}"></span>
+    <span class="x-follow__bio" th:if="${not #strings.isEmpty(ru.bio)}" th:text="${ru.bio}"></span>
+  </div>
+  <a class="x-btn x-btn--inverse x-follow__btn" th:href="@{${ruLink}}">查看</a>
+</li>
