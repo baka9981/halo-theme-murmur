@@ -117,8 +117,9 @@
            <use> 的内容在 shadow DOM 内，外部 CSS 无法选中，
            因此状态切换由外层 <svg class="x-icon--o / x-icon--f"> 完成。 -->
 
-      <symbol id="i-x" viewBox="0 0 24 24">
-        <path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      <symbol id="i-logo" viewBox="0 0 24 24">
+        <mask id="i-logo-mask"><rect width="24" height="24" fill="#fff" /><path d="M7.05 11.2c1.1-1.4 2.2-1.4 3.3 0s2.2 1.4 3.3 0 2.2-1.4 3.3 0" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" /></mask>
+        <path fill="currentColor" mask="url(#i-logo-mask)" d="M12 3C6.75 3 3 6.58 3 11c0 2.3 1 4.36 2.68 5.83L5 21l4.2-2.27c.89.18 1.83.27 2.8.27 5.25 0 9-3.58 9-8s-3.75-8-9-8z" />
       </symbol>
 
       <!-- 主页 -->
@@ -330,7 +331,7 @@
             class="x-splash__icon"
             th:if="${logoType == 'x' or (logoType == 'image' and #strings.isEmpty(logoImage))}"
             viewBox="0 0 24 24"
-          ><use href="#i-x"></use></svg>
+          ><use href="#i-logo"></use></svg>
         </th:block>
       </div>
     </th:block>
@@ -358,7 +359,7 @@
 
     <!-- 瞬间投稿悬浮按钮（移动端右下角）
          开启「站内直接发瞬间」时打开主题内的 X 风格弹层，否则退回跳转旧发布地址 -->
-    <th:block th:if="${theme.config.moments?.enable_moment_publish ?: theme.config.features?.enable_moment_publish ?: true}">
+    <th:block th:if="${pluginFinder.available('PluginMoments') and (theme.config.moments?.enable_moment_publish ?: theme.config.features?.enable_moment_publish ?: true)}">
       <th:block
         th:with="publishUri=${theme.config.routes?.moment_publish_uri ?: '/uc/moments'},
                  loginUri=${theme.config.routes?.login_uri ?: '/login'},

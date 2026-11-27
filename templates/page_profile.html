@@ -41,7 +41,7 @@
             th:alt="${displayName}"
           />
           <span class="x-avatar x-avatar--96 x-avatar--fallback x-profile__avatar" th:unless="${not #strings.isEmpty(avatarUrl)}" th:text="${initial}"></span>
-          <a class="x-btn x-btn--outline" th:href="@{/rss.xml}" target="_blank" rel="noopener">订阅</a>
+          <a th:if="${pluginFinder.available('PluginFeed')}" class="x-btn x-btn--outline" th:href="@{/rss.xml}" target="_blank" rel="noopener">订阅</a>
         </div>
         <div class="x-profile__info">
           <h2 class="x-profile__name">

@@ -36,7 +36,7 @@
       class="x-account-menu__item"
       th:each="mi : ${items}"
       th:if="${mi.label != null and mi.label != '' and mi.url != null and mi.url != ''}"
-      th:href="@{${mi.url == '@uc' ? ucUri : mi.url}}"
+      th:href="@{${#strings.startsWith(mi.url, '/') or #strings.contains(mi.url, '://') ? mi.url : ucUri}}"
       th:target="${#strings.startsWith(mi.url, 'http') ? '_blank' : null}"
       th:rel="${#strings.startsWith(mi.url, 'http') ? 'noopener' : null}"
     >

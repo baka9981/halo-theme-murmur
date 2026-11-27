@@ -4,20 +4,17 @@ metadata:
   # 唯一标识。原为 theme-x，上架应用市场时提示已被占用（太通用了），改成与仓库名一致的 halo-theme-x。
   # settingName / configMapName 刻意保持不变 —— 主题设置存在那个 ConfigMap 里，
   # 跟着改的话已装用户的配置就全丢了。
-  name: halo-theme-x
+  name: theme-murmur
 spec:
-  displayName: "X"
+  displayName: "Murmur"
   author:
-    name: Ander.
-    website: "https://github.com/IFIAnder"
-  description: "高仿 X（Twitter）的 Halo 2.x 主题。三栏时间线布局、Lights out / Dim / Light 三档配色、推文形态的文章卡片、认证蓝标、作者主页与站内发帖 —— 既可以把博客当作一个 X 账号来逛，也能在开放注册后当作一个小型内容平台来运营。"
-  logo: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjI2IiBmaWxsPSIjMGYxNDE5Ii8+PHBhdGggZmlsbD0iI2U3ZTllYSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjEuNDcgMjEuNikgc2NhbGUoMy4yKSIgZD0iTTE4LjI0NCAyLjI1aDMuMzA4bC03LjIyNyA4LjI2IDguNTAyIDExLjI0SDE2LjE3bC01LjIxNC02LjgxN0w0Ljk5IDIxLjc1SDEuNjhsNy43My04LjgzNUwxLjI1NCAyLjI1SDguMDhsNC43MTMgNi4yMzF6bS0xLjE2MSAxNy41MmgxLjgzM0w3LjA4NCA0LjEyNkg1LjExN3oiLz48L3N2Zz4="
-  homepage: "https://github.com/IFIAnder/halo-theme-X#readme"
-  repo: "https://github.com/IFIAnder/halo-theme-X"
-  issues: "https://github.com/IFIAnder/halo-theme-X/issues"
-  settingName: "theme-x-setting"
-  configMapName: "theme-x-configmap"
-  version: "1.12.12"
+    name: "瞎写点东西"
+    website: "https://blog.99818864.xyz"
+  description: "时间线风格的 Halo 2.x 主题：三栏布局、三档配色、推文形态的文章卡片。基于 halo-theme-X（MIT）改进：修复登录状态下页面渲染中断、插件缺失时的空链接，并换用独立的品牌标识。"
+  logo: "/themes/theme-murmur/assets/images/logo.svg"
+  settingName: "theme-murmur-setting"
+  configMapName: "theme-murmur-configmap"
+  version: "1.0.0"
   requires: ">=2.26.0"
   license:
     - name: "MIT"

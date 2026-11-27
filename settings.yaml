@@ -11,7 +11,7 @@
 apiVersion: v1alpha1
 kind: Setting
 metadata:
-  name: theme-x-setting
+  name: theme-murmur-setting
 spec:
   forms:
     # ================= 外观配色 =================
@@ -82,7 +82,7 @@ spec:
           label: 站点标识样式
           value: x
           options:
-            - label: X Logo（默认）
+            - label: Murmur 标识（默认）
               value: x
             - label: 自定义图片
               value: image

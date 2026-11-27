@@ -29,7 +29,7 @@
       <!-- 发帖框 -->
       <div
         class="x-composer"
-        th:if="${(theme.config.moments?.enable_moment_publish ?: theme.config.features?.enable_moment_publish ?: true)
+        th:if="${pluginFinder.available('PluginMoments') and (theme.config.moments?.enable_moment_publish ?: theme.config.features?.enable_moment_publish ?: true)
                  and (theme.config.moments?.show_composer ?: theme.config.layout?.show_composer ?: true)}"
         th:with="publishUri=${theme.config.routes?.moment_publish_uri ?: '/uc/moments'},
                  loginUri=${theme.config.routes?.login_uri ?: '/login'},

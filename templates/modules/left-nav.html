@@ -27,7 +27,7 @@
     customNav=${theme.config.navigation?.custom_nav},
     hasCustomNav=${customNav != null and !#lists.isEmpty(customNav)},
     hasMoreItems=${navHome == 'more' or navMoments == 'more' or navExplore == 'more' or navTopics == 'more' or navTimeline == 'more' or navSearch == 'more' or hasCustomNav},
-    showMomentsNav=${theme.config.navigation?.show_moments_nav ?: theme.config.features?.show_moments_nav ?: true},
+    showMomentsNav=${pluginFinder.available('PluginMoments') and (theme.config.navigation?.show_moments_nav ?: theme.config.features?.show_moments_nav ?: true)},
     showSearchNav=${theme.config.features?.enable_search == null or theme.config.features.enable_search},
     accountMenu=${theme.config.navigation?.account_menu},
     notificationsUri=${theme.config.routes?.notifications_uri ?: '/uc'},
@@ -63,7 +63,7 @@
         class="x-icon"
         th:if="${logoType == 'x' or (logoType == 'image' and #strings.isEmpty(logoImage))}"
         viewBox="0 0 24 24"
-      ><use href="#i-x"></use></svg>
+      ><use href="#i-logo"></use></svg>
     </th:block>
   </a>
 
