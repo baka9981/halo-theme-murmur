@@ -64,7 +64,7 @@
 **能力**
 
 - 全文搜索：调用 Halo 内置索引接口 `POST /apis/api.halo.run/v1alpha1/indices/-/search`
-- 点赞：走 `POST /apis/api.halo.run/v1alpha1/trackers/upvote`，用 `localStorage` 记录已赞状态避免重复提交
+- 点赞：走 `POST /apis/api.halo.run/v1alpha1/trackers/upvote`，用 `localStorage` 记录已赞状态避免重复提交；跟 X 一样再点一次取消（只在本机取消，见「已知边界」）
 - 评论：通过 `<halo:comment>` 扩展点接入评论插件
 - 页脚：保留 `<halo:footer />`，兼容系统级代码注入
 - 键盘快捷键（按 `?` 查看）：`j` / `k` 上下选帖、`o` / 回车打开、`l` 点赞、`b` 加书签、`/` 搜索、`n` 写新帖、`g` 再按 `h` / `e` / `n` / `b` / `p` 跳到 主页 / 探索 / 通知 / 书签 / 个人资料
@@ -294,8 +294,10 @@ theme-x/
 ## 已知边界
 
 - **搜索**依赖 Halo 内置的全文索引，若站点未启用索引会返回空结果
-- **点赞**用的是 `trackers/upvote`，只支持点赞、不支持取消（Halo 只有这一个端点，没有对应的 DELETE）。
-  服务端不做去重，主题用 `localStorage` 记录已赞状态；清掉浏览器数据后再点会重复计数，这是 Halo 的既定行为
+- **点赞**用的是 `trackers/upvote`，Halo 只有这一个「+1」的端点，没有对应的 DELETE。
+  所以**取消点赞只发生在本机**：心变回空心、本机看到的数字减 1、「书签 → 喜欢」里不再显示，但服务端的计数不变，别人看到的数也不变。
+  取消后再赞不会再上报，同一台设备来回点，服务端最多只记 1 个赞。
+  状态存在 `localStorage` 里，服务端不做去重；清掉浏览器数据后再点会重复计数，这是 Halo 的既定行为
 - **浏览数**由主题在详情页上报一次 `trackers/counter`，用 `sessionStorage` 保证同一篇在一次会话里只报一次
 - **评论**需要另行安装评论插件；未安装时提示区会显示占位文案
 - 归档页的年份标题使用了 `sticky` 定位，在部分旧版浏览器上会退化为普通标题

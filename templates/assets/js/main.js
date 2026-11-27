@@ -329,22 +329,58 @@
     return 'x-liked:' + name;
   }
 
+  /* 本机的点赞状态：
+     '1' = 赞着（服务端已经 +1）
+     '0' = 取消了，但服务端那 1 个赞还在（Halo 只能 +1，没有减的接口）
+     ''  = 从没赞过 */
+  function likeState(key) {
+    try {
+      return localStorage.getItem(likeKey(key)) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function setLikeState(key, value) {
+    try {
+      localStorage.setItem(likeKey(key), value);
+    } catch (e) {}
+  }
+
+  function setLikedLook(btn, liked) {
+    btn.classList.toggle('is-liked', liked);
+    btn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+    btn.setAttribute('aria-label', liked ? '取消点赞' : '点赞');
+  }
+
+  /* 跟 X 一样，再点一次就取消。
+     取消只发生在前端：心变回空心、本机看到的数字减 1；服务端的计数不变，别人看到的数也不变。
+     取消后再赞不会重复上报，所以同一台设备怎么来回点，服务端最多只记 1 个赞。 */
   function toggleLike(btn) {
     var target = likeTarget(btn);
     if (!target) return;
+    if (btn.getAttribute('aria-busy') === 'true') return; /* 上一次请求还没回来，别连点出两个赞 */
 
-    var liked = false;
-    try {
-      liked = localStorage.getItem(likeKey(target.key)) === '1';
-    } catch (e) {}
+    var state = likeState(target.key);
 
-    if (liked) {
-      toast('已经赞过了');
+    if (state === '1') {
+      setLikedLook(btn, false);
+      bumpCount(btn, -1);
+      setLikeState(target.key, '0');
+      toast('已取消点赞');
+      document.dispatchEvent(new CustomEvent('x:saved-change'));
       return;
     }
 
-    btn.classList.add('is-liked');
+    setLikedLook(btn, true);
     bumpCount(btn, 1);
+
+    if (state === '0') {
+      setLikeState(target.key, '1');
+      toast('已点赞');
+      document.dispatchEvent(new CustomEvent('x:saved-change'));
+      return;
+    }
 
     /* 静态预览模式下不发起真实请求 */
     if (root.hasAttribute('data-preview')) {
@@ -352,6 +388,7 @@
       return;
     }
 
+    btn.setAttribute('aria-busy', 'true');
     fetch(UPVOTE_API, {
       method: 'POST',
       credentials: 'same-origin',
@@ -364,17 +401,18 @@
     })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        try {
-          localStorage.setItem(likeKey(target.key), '1');
-        } catch (e) {}
+        setLikeState(target.key, '1');
         toast('已点赞');
         document.dispatchEvent(new CustomEvent('x:saved-change'));
       })
       .catch(function (err) {
         /* 回滚乐观更新，并把失败原因说清楚，不要一律「点赞失败」 */
-        btn.classList.remove('is-liked');
+        setLikedLook(btn, false);
         bumpCount(btn, -1);
         toast('点赞失败：' + (err && err.message ? err.message : '网络异常'));
+      })
+      .then(function () {
+        btn.removeAttribute('aria-busy');
       });
   }
 
@@ -422,12 +460,12 @@
   function restoreLikes() {
     $$('.x-action--like[data-post-name], .x-action--like[data-moment-name]').forEach(function (btn) {
       var target = likeTarget(btn);
-      if (!target) return;
-      try {
-        if (localStorage.getItem(likeKey(target.key)) === '1') {
-          btn.classList.add('is-liked');
-        }
-      } catch (e) {}
+      if (!target || btn.hasAttribute('data-x-like-restored')) return;
+      btn.setAttribute('data-x-like-restored', '1');
+      var state = likeState(target.key);
+      setLikedLook(btn, state === '1');
+      /* 取消过的：服务端的数里还算着本机这 1 个，本机显示时减掉 */
+      if (state === '0') bumpCount(btn, -1);
     });
   }
 
