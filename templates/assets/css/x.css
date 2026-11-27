@@ -2945,3 +2945,198 @@ html[data-splash-skip] .x-splash {
 .x-grid__item[hidden] {
   display: none;
 }
+
+/* ======================================================================
+ * 1.1：补齐 X 的几个界面
+ * ====================================================================== */
+
+/* X 的「发帖」「关注」按钮是反色：深色模式白底黑字，浅色模式黑底白字 */
+.x-btn--inverse {
+  background: var(--x-text);
+  color: var(--x-bg);
+  font-weight: 700;
+}
+.x-btn--inverse:hover {
+  opacity: 0.9;
+}
+.x-left__inner .x-post-btn {
+  display: grid;
+  place-items: center;
+  background: var(--x-text);
+  color: var(--x-bg);
+  font-weight: 700;
+}
+.x-left__inner .x-post-btn:hover {
+  opacity: 0.9;
+}
+.x-post-btn:active {
+  transform: scale(0.97);
+}
+
+/* 帖子「…」菜单：沿用配色菜单的外观，靠右上对齐按钮 */
+.x-post-menu {
+  min-width: 240px;
+}
+.x-post-menu .x-theme-menu__item {
+  font-weight: 700;
+}
+
+/* 作者主页：获赞 / 浏览（对应 X 的 正在关注 / 关注者） */
+.x-profile__stats {
+  display: flex;
+  gap: 20px;
+  margin-top: 12px;
+  color: var(--x-dim);
+  font-size: 14px;
+}
+.x-profile__stats strong {
+  color: var(--x-text);
+  font-weight: 700;
+}
+
+/* 右栏：推荐关注 */
+.x-suggest {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.x-suggest__item {
+  padding: 12px 0;
+}
+.x-follow__avatar {
+  flex-shrink: 0;
+  display: block;
+}
+.x-follow__name a:hover {
+  text-decoration: underline;
+}
+.x-follow__btn.x-btn--inverse {
+  height: 32px;
+  padding: 0 16px;
+}
+
+/* 右栏底部链接 */
+.x-rail-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 16px 16px 24px;
+  color: var(--x-dim);
+  font-size: 13px;
+  line-height: 16px;
+}
+.x-rail-footer a:hover {
+  text-decoration: underline;
+}
+
+/* 探索页 */
+.x-tabs--scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.x-tabs--scroll::-webkit-scrollbar {
+  display: none;
+}
+.x-tabs--scroll .x-tab {
+  flex: 1 0 auto;
+  padding: 0 16px;
+}
+.x-section-title {
+  margin: 0;
+  padding: 12px 16px 4px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 24px;
+}
+.x-section-more {
+  margin: 0;
+  padding: 16px;
+  border-bottom: 1px solid var(--x-border);
+}
+.x-section-more:hover {
+  background: var(--x-bg-hover);
+  text-decoration: none;
+}
+.x-trends--wide {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.x-trends--wide .x-trends__item + .x-trends__item {
+  border-top: 0;
+}
+.x-trends--wide .x-trends__link {
+  padding: 12px 16px;
+  transition: background var(--x-dur) var(--x-ease);
+}
+.x-trends--wide .x-trends__link:hover {
+  background: var(--x-bg-hover);
+}
+.x-trends--wide .x-trends__name {
+  font-size: 15px;
+  font-weight: 700;
+}
+.x-news {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--x-border);
+}
+.x-news__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  transition: background var(--x-dur) var(--x-ease);
+}
+.x-news__link:hover {
+  background: var(--x-bg-hover);
+}
+.x-news__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.x-news__title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 22px;
+}
+.x-news__meta {
+  color: var(--x-dim);
+  font-size: 13px;
+}
+.x-news__thumb {
+  flex-shrink: 0;
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--x-card);
+}
+.x-news__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 顶栏账号：X 的桌面版顶栏没有账号按钮（左栏底部已经有了），
+   手机版只在左上角放一个头像。这里只留头像，桌面端隐藏 */
+.x-avatar-btn__name {
+  display: none;
+}
+.x-avatar-btn {
+  padding: 2px;
+}
+@media (min-width: 706px) {
+  .x-account-bar .x-avatar-btn {
+    display: none;
+  }
+}
+
+/* 「…」现在是真菜单了：和 X 一样常显（原来只在悬停时出现，手机上点不到） */
+.x-post__more {
+  opacity: 1;
+}

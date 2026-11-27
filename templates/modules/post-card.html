@@ -12,7 +12,7 @@
     showStats=${theme.config.content?.show_stats ?: theme.config.features?.show_stats ?: true},
     showReading=${theme.config.content?.show_reading_time ?: theme.config.features?.show_reading_time ?: false}
   "
-  th:attr="data-href=${post.status.permalink},data-post-name=${post.metadata.name},data-pinned=${post.spec.pinned}"
+  th:attr="data-href=${post.status.permalink},data-post-name=${post.metadata.name},data-pinned=${post.spec.pinned},data-upvote=${post.stats.upvote},data-comment=${post.stats.comment},data-visit=${post.stats.visit},data-published=${post.spec.publishTime}"
   role="article"
 >
   <a class="x-post__avatar" th:href="@{${authorLink}}" th:aria-label="${authorName}">
@@ -45,7 +45,7 @@
         <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-clock"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-clock-f"></use></svg>
         <span data-x-reading th:attr="data-text=${post.status.excerpt}">1 分钟</span>
       </span>
-      <button class="x-post__more" type="button" th:attr="data-href=${post.status.permalink},aria-label='更多'" data-x-action="copy">
+      <button class="x-post__more" type="button" th:attr="data-href=${post.status.permalink},data-post-name=${post.metadata.name},aria-label='更多'" data-x-action="post-menu" aria-haspopup="true">
         <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-more"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-more-f"></use></svg>
       </button>
     </header>

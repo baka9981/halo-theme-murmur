@@ -6,7 +6,16 @@
   <th:block th:fragment="head">
     <title th:text="${'探索 / ' + site.title}"></title>
   </th:block>
-    <th:block th:fragment="content">
+    <!-- 探索页：照 X 的 Explore 做成「搜索框 + 标签栏」，
+         为你推荐 = 新闻式最新帖子 + 流行话题；热门 = 按浏览量排行；最新 = 新闻列表；分类 = 原来的分类卡片 -->
+    <th:block
+      th:fragment="content"
+      th:with="recent=${postFinder.list(1, 20)},
+               recentItems=${recent != null ? recent.items : null},
+               hasRecent=${recentItems != null and !#lists.isEmpty(recentItems)},
+               allTags=${tagFinder.listAll()}"
+    >
+      <div data-x-pane-scope>
       <header class="x-topbar">
         <div class="x-topbar__row">
           <h1 class="x-topbar__title">探索</h1>
@@ -16,26 +25,112 @@
           <svg class="x-icon x-search__icon" viewBox="0 0 24 24"><use href="#i-search"></use></svg>
           <input class="x-search__input" type="search" name="keyword" placeholder="搜索文章" autocomplete="off" />
         </form>
+        <nav class="x-tabs x-tabs--scroll" role="tablist" data-x-panes>
+          <button class="x-tab is-active" type="button" role="tab" aria-selected="true" data-x-pane="foryou">为你推荐</button>
+          <button class="x-tab" type="button" role="tab" aria-selected="false" data-x-pane="trending">热门</button>
+          <button class="x-tab" type="button" role="tab" aria-selected="false" data-x-pane="latest">最新</button>
+          <button class="x-tab" type="button" role="tab" aria-selected="false" data-x-pane="categories">分类</button>
+        </nav>
       </header>
 
-      <section class="x-grid">
-        <a class="x-grid__item" th:each="category : ${categories}" th:href="@{${category.status.permalink}}">
-          <span class="x-grid__cover" th:if="${not #strings.isEmpty(category.spec.cover)}">
-            <img th:src="@{${category.spec.cover}}" th:alt="${category.spec.displayName}" loading="lazy" />
-          </span>
-          <span class="x-grid__cover x-grid__cover--hash" th:unless="${not #strings.isEmpty(category.spec.cover)}">
-            <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-community"></use></svg>
-          </span>
-          <span class="x-grid__body">
-            <span class="x-grid__name" th:text="${category.spec.displayName}"></span>
-            <span class="x-grid__count" th:text="${category.postCount + ' 篇帖子'}"></span>
-          </span>
-        </a>
+      <!-- 为你推荐 -->
+      <section data-x-pane-id="foryou">
+        <th:block th:if="${hasRecent}">
+          <h2 class="x-section-title">最新动态</h2>
+          <ul class="x-news">
+            <th:block th:each="p, iter : ${recentItems}">
+              <th:block th:if="${iter.index < 3}"><li th:replace="~{categories :: newsItem(${p})}"></li></th:block>
+            </th:block>
+          </ul>
+        </th:block>
+
+        <th:block th:if="${allTags != null and !#lists.isEmpty(allTags)}">
+          <h2 class="x-section-title">正在流行</h2>
+          <ul class="x-trends x-trends--wide">
+            <li class="x-trends__item" th:each="tag, iter : ${allTags}" th:if="${iter.index < 8}">
+              <a class="x-trends__link" th:href="@{${tag.status.permalink}}">
+                <span class="x-trends__meta" th:text="${(iter.index + 1) + ' · 话题'}"></span>
+                <span class="x-trends__name" th:text="${'#' + tag.spec.displayName}"></span>
+                <span class="x-trends__count" th:text="${tag.postCount + ' 篇帖子'}"></span>
+              </a>
+            </li>
+          </ul>
+          <a class="x-card__more x-section-more" th:href="@{${site.routes?.tagsUri ?: '/tags'}}">显示更多</a>
+        </th:block>
+
+        <div class="x-empty" th:if="${!hasRecent and (allTags == null or #lists.isEmpty(allTags))}">
+          <h2>这里还很安静</h2>
+          <p>发几篇帖子，这里就会热闹起来。</p>
+        </div>
       </section>
 
-      <div class="x-empty" th:if="${categories == null or #lists.isEmpty(categories)}">
-        <h2>还没有分类</h2>
-        <p>在后台创建分类，它们会自动出现在这里。</p>
+      <!-- 热门：按浏览量排行（前端排序，服务端的 finder 不支持按浏览量排） -->
+      <section data-x-pane-id="trending" data-x-sort-visit hidden>
+        <ul class="x-trends x-trends--wide" th:if="${hasRecent}">
+          <li class="x-trends__item" th:each="p : ${recentItems}" th:attr="data-visit=${p.stats.visit}">
+            <a class="x-trends__link" th:href="@{${p.status.permalink}}">
+              <span class="x-trends__meta"><span data-x-rank>·</span> · 热门帖子</span>
+              <span class="x-trends__name" th:text="${p.spec.title}"></span>
+              <span class="x-trends__count" th:text="${p.stats.visit + ' 次浏览 · ' + p.stats.upvote + ' 个赞'}"></span>
+            </a>
+          </li>
+        </ul>
+        <div class="x-empty" th:unless="${hasRecent}">
+          <h2>还没有热门帖子</h2>
+        </div>
+      </section>
+
+      <!-- 最新：新闻列表 -->
+      <section data-x-pane-id="latest" hidden>
+        <ul class="x-news" th:if="${hasRecent}">
+          <th:block th:each="p : ${recentItems}"><li th:replace="~{categories :: newsItem(${p})}"></li></th:block>
+        </ul>
+        <div class="x-empty" th:unless="${hasRecent}">
+          <h2>还没有帖子</h2>
+        </div>
+      </section>
+
+      <!-- 分类 -->
+      <section data-x-pane-id="categories" hidden>
+        <div class="x-grid">
+          <a class="x-grid__item" th:each="category : ${categories}" th:href="@{${category.status.permalink}}">
+            <span class="x-grid__cover" th:if="${not #strings.isEmpty(category.spec.cover)}">
+              <img th:src="@{${category.spec.cover}}" th:alt="${category.spec.displayName}" loading="lazy" />
+            </span>
+            <span class="x-grid__cover x-grid__cover--hash" th:unless="${not #strings.isEmpty(category.spec.cover)}">
+              <svg class="x-icon" viewBox="0 0 24 24"><use href="#i-community"></use></svg>
+            </span>
+            <span class="x-grid__body">
+              <span class="x-grid__name" th:text="${category.spec.displayName}"></span>
+              <span class="x-grid__count" th:text="${category.postCount + ' 篇帖子'}"></span>
+            </span>
+          </a>
+        </div>
+        <div class="x-empty" th:if="${categories == null or #lists.isEmpty(categories)}">
+          <h2>还没有分类</h2>
+          <p>在后台创建分类，它们会自动出现在这里。</p>
+        </div>
+      </section>
       </div>
     </th:block>
+
+    <!-- 新闻条目：标题 + 时间 · 分类 · 浏览，右边封面缩略图 -->
+    <li
+      class="x-news__item"
+      th:fragment="newsItem(p)"
+      th:with="cat=${p.categories != null and !#lists.isEmpty(p.categories) ? p.categories[0].spec.displayName : '博客'}"
+    >
+      <a class="x-news__link" th:href="@{${p.status.permalink}}">
+        <span class="x-news__body">
+          <span class="x-news__title" th:text="${p.spec.title}"></span>
+          <span class="x-news__meta">
+            <time data-x-relative th:attr="datetime=${p.spec.publishTime}" th:text="${p.spec.publishTime}"></time>
+            <span th:text="${' · ' + cat + ' · ' + p.stats.visit + ' 次浏览'}"></span>
+          </span>
+        </span>
+        <span class="x-news__thumb" th:if="${not #strings.isEmpty(p.spec.cover)}">
+          <img th:src="@{${p.spec.cover}}" alt="" loading="lazy" />
+        </span>
+      </a>
+    </li>
 </html>

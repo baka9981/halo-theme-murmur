@@ -14,7 +14,7 @@ spec:
   logo: "/themes/theme-murmur/assets/images/logo.svg"
   settingName: "theme-murmur-setting"
   configMapName: "theme-murmur-configmap"
-  version: "1.0.1"
+  version: "1.1.0"
   requires: ">=2.26.0"
   license:
     - name: "MIT"

@@ -521,6 +521,20 @@
     return NOTIFY_BASE + encodeURIComponent(user) + '/notifications' + (suffix || '');
   }
 
+  /* Halo 通知正文是给邮件用的：去掉「@xx 你好：」和「请忽略此电子邮件」这类套话，
+     剩下的几行合成一行，像 X 通知那样只留关键信息 */
+  function notifyBody(raw) {
+    return String(raw)
+      .split(/\n+/)
+      .map(function (l) {
+        return l.trim();
+      })
+      .filter(function (l) {
+        return l && !/你好[：:]?$/.test(l) && !/电子邮件|^如果你(知悉|最近|没有)/.test(l);
+      })
+      .join(' · ');
+  }
+
   var notifyEl = null;
 
   function closeNotify() {
@@ -569,7 +583,7 @@
         var meta = (it && it.metadata) || {};
         var title = spec.title || spec.reason || '通知';
         var time = meta.creationTimestamp ? relativeTime(new Date(meta.creationTimestamp)) : '';
-        var body = (spec.rawContent || '').slice(0, 120);
+        var body = notifyBody(spec.rawContent || '').slice(0, 120);
         return (
           '<li class="x-notify__item' + (spec.unread ? ' is-unread' : '') + '"' +
           ' data-x-notify-item="' + escapeHtml(meta.name || '') + '">' +
@@ -705,6 +719,96 @@
   }
 
   /* ------------------------------------------------------------------
+   * 6b. 帖子右上角「…」菜单（X 是弹出菜单，不是直接复制）
+   * ------------------------------------------------------------------ */
+  var postMenu = null;
+  var postMenuAnchor = null;
+  function closePostMenu() {
+    if (postMenu) postMenu.remove();
+    if (postMenuAnchor) postMenuAnchor.setAttribute('aria-expanded', 'false');
+    postMenu = null;
+    postMenuAnchor = null;
+  }
+  function openPostMenu(anchor) {
+    closePostMenu();
+    var href = anchor.getAttribute('data-href') || location.href;
+    var url = href.indexOf('http') === 0 ? href : location.origin + href;
+    var name = anchor.getAttribute('data-post-name');
+    var signedIn = !!document.querySelector('meta[name="x-signed-in"]');
+    var items = [{ key: 'copy', icon: '#i-link', label: '复制链接' }];
+    var onDetail = location.pathname === href || location.href === url;
+    if (!onDetail) items.push({ key: 'open', icon: '#i-external', label: '在新标签页打开' });
+    if (navigator.share) items.push({ key: 'share', icon: '#i-share', label: '通过…分享' });
+    if (name && signedIn) items.push({ key: 'edit', icon: '#i-pencil', label: '编辑帖子' });
+
+    postMenu = document.createElement('div');
+    postMenu.className = 'x-theme-menu x-post-menu';
+    postMenu.setAttribute('role', 'menu');
+    postMenu.innerHTML = items
+      .map(function (it) {
+        return (
+          '<button type="button" class="x-theme-menu__item" role="menuitem" data-x-menu="' + it.key + '">' +
+          '<span class="x-theme-menu__label">' +
+          '<svg class="x-icon" viewBox="0 0 24 24"><use href="' + it.icon + '"></use></svg>' +
+          '<span>' + it.label + '</span>' +
+          '</span></button>'
+        );
+      })
+      .join('');
+    document.body.appendChild(postMenu);
+    postMenuAnchor = anchor;
+    anchor.setAttribute('aria-expanded', 'true');
+
+    var rect = anchor.getBoundingClientRect();
+    var w = postMenu.offsetWidth;
+    var h = postMenu.offsetHeight;
+    var left = Math.min(Math.max(8, rect.right - w), window.innerWidth - w - 8);
+    var top = rect.top;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, rect.bottom - h);
+    postMenu.style.left = left + 'px';
+    postMenu.style.top = top + 'px';
+
+    postMenu.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var btn = e.target.closest('[data-x-menu]');
+      if (!btn) return;
+      var key = btn.getAttribute('data-x-menu');
+      closePostMenu();
+      if (key === 'copy') {
+        copyText(url).then(
+          function () {
+            toast('链接已复制');
+          },
+          function () {
+            toast('复制失败');
+          }
+        );
+      } else if (key === 'open') {
+        window.open(url, '_blank', 'noopener');
+      } else if (key === 'share') {
+        navigator.share({ title: document.title, url: url }).catch(function () {});
+      } else if (key === 'edit') {
+        location.href = '/console/posts/editor?name=' + encodeURIComponent(name);
+      }
+    });
+    var first = $('[data-x-menu]', postMenu);
+    if (first) first.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', function (e) {
+    if (postMenu && !postMenu.contains(e.target) && !(postMenuAnchor && postMenuAnchor.contains(e.target))) closePostMenu();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && postMenu) {
+      var a = postMenuAnchor;
+      closePostMenu();
+      if (a) a.focus();
+    }
+  });
+  window.addEventListener('scroll', function () {
+    if (postMenu) closePostMenu();
+  }, { passive: true });
+
+  /* ------------------------------------------------------------------
    * 7. 首页 Tabs
    * ------------------------------------------------------------------ */
   function initTabs() {
@@ -713,26 +817,144 @@
     if (!timeline || !tabs.length) return;
 
     var emptyPinned = $('.x-empty--pinned');
+    /* 服务端顺序 = 置顶在前 + 按发布时间倒序，「正在关注」就用它 */
+    var original = $$('.x-post', timeline);
+
+    /* 「为你推荐」：按热度排。互动越多越靠前，越旧越往后沉 */
+    function heat(item) {
+      var num = function (k) {
+        return parseInt(item.getAttribute('data-' + k), 10) || 0;
+      };
+      var score = num('upvote') * 4 + num('comment') * 6 + num('visit') + 1;
+      var t = Date.parse(item.getAttribute('data-published') || '');
+      var days = isNaN(t) ? 30 : Math.max(0, (Date.now() - t) / 864e5);
+      return score / Math.pow(days + 2, 0.8);
+    }
 
     function render(mode) {
-      var items = $$('.x-post', timeline);
+      var order = original.slice();
+      if (mode === 'foryou') {
+        var scores = new Map();
+        order.forEach(function (it) {
+          scores.set(it, heat(it));
+        });
+        order.sort(function (a, b) {
+          return scores.get(b) - scores.get(a);
+        });
+      }
+      order.forEach(function (it) {
+        timeline.appendChild(it);
+      });
       var visible = 0;
-      items.forEach(function (item) {
-        var pinned = item.getAttribute('data-pinned') === 'true';
-        var show = mode === 'all' || pinned;
+      order.forEach(function (item) {
+        var show = mode !== 'pinned' || item.getAttribute('data-pinned') === 'true';
         item.hidden = !show;
         if (show) visible++;
       });
       if (emptyPinned) emptyPinned.hidden = !(mode === 'pinned' && visible === 0);
     }
 
+    function select(mode) {
+      var tab = tabs.filter(function (t) {
+        return t.getAttribute('data-x-tab') === mode;
+      })[0];
+      if (!tab) return;
+      tabs.forEach(function (t) {
+        t.classList.toggle('is-active', t === tab);
+        t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      });
+      render(mode);
+    }
+
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
         var mode = tab.getAttribute('data-x-tab');
-        tabs.forEach(function (t) {
-          t.classList.toggle('is-active', t === tab);
+        try {
+          localStorage.setItem('x-home-tab', mode);
+        } catch (e) {}
+        select(mode);
+        window.scrollTo({ top: 0 });
+      });
+    });
+
+    /* 和 X 一样记住上次看的是哪个标签 */
+    var saved = 'foryou';
+    try {
+      saved = localStorage.getItem('x-home-tab') || 'foryou';
+    } catch (e) {}
+    select(saved);
+  }
+
+  /* ------------------------------------------------------------------
+   * 7b. 通用面板标签（探索页、作者主页）
+   * 按钮 [data-x-pane="key"] 切换同组里的 [data-x-pane-id="key"]；
+   * 作者主页的标签是筛选同一条时间线：[data-x-filter="media|likes|all"]
+   * ------------------------------------------------------------------ */
+  function initPanes() {
+    $$('[data-x-panes]').forEach(function (group) {
+      var buttons = $$('[data-x-pane]', group);
+      var scope = group.closest('[data-x-pane-scope]') || document;
+      var panes = $$('[data-x-pane-id]', scope);
+      var sorted = false;
+      function show(key) {
+        buttons.forEach(function (b) {
+          var on = b.getAttribute('data-x-pane') === key;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
         });
-        render(mode);
+        panes.forEach(function (p) {
+          p.hidden = p.getAttribute('data-x-pane-id') !== key;
+        });
+        /* 「热门」第一次打开时按浏览量排一下 */
+        var pane = panes.filter(function (p) {
+          return p.getAttribute('data-x-pane-id') === key;
+        })[0];
+        if (pane && pane.hasAttribute('data-x-sort-visit') && !sorted) {
+          sorted = true;
+          var rows = $$('[data-visit]', pane);
+          rows
+            .sort(function (a, b) {
+              return (parseInt(b.getAttribute('data-visit'), 10) || 0) - (parseInt(a.getAttribute('data-visit'), 10) || 0);
+            })
+            .forEach(function (r, i) {
+              r.parentNode.appendChild(r);
+              var rank = $('[data-x-rank]', r);
+              if (rank) rank.textContent = String(i + 1);
+            });
+        }
+      }
+      buttons.forEach(function (b) {
+        b.addEventListener('click', function () {
+          show(b.getAttribute('data-x-pane'));
+        });
+      });
+    });
+
+    var filterTabs = $$('[data-x-filter]');
+    if (!filterTabs.length) return;
+    var timeline = $('[data-x-timeline]');
+    var empties = $$('[data-x-filter-empty]');
+    filterTabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var mode = tab.getAttribute('data-x-filter');
+        filterTabs.forEach(function (t) {
+          t.classList.toggle('is-active', t === tab);
+          t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+        });
+        var visible = 0;
+        if (timeline) {
+          $$('.x-post', timeline).forEach(function (item) {
+            var show =
+              mode === 'all' ||
+              (mode === 'media' && !!$('.x-post__cover, .x-media img', item)) ||
+              (mode === 'likes' && !!$('.x-action--like.is-liked', item));
+            item.hidden = !show;
+            if (show) visible++;
+          });
+        }
+        empties.forEach(function (el) {
+          el.hidden = !(el.getAttribute('data-x-filter-empty') === mode && visible === 0);
+        });
       });
     });
   }
@@ -978,6 +1200,13 @@
           e.preventDefault();
           e.stopPropagation();
           toggleLike(actionEl);
+          return;
+        }
+        if (action === 'post-menu') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (postMenu && postMenuAnchor === actionEl) closePostMenu();
+          else openPostMenu(actionEl);
           return;
         }
         if (action === 'copy') {
@@ -1507,6 +1736,7 @@
     initReading();
     restoreLikes();
     initTabs();
+    initPanes();
     initSearch();
     initGridFilter();
     initActions();

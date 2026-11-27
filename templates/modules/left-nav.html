@@ -203,6 +203,32 @@
     </li>
   </ul>
 
+  <!-- 发帖：和 X 一样在导航下面放一个大按钮。
+       装了瞬间插件且开启站内发布时打开发瞬间弹层，否则去后台写文章 -->
+  <th:block sec:authorize="isAuthenticated()">
+    <button
+      class="x-btn x-btn--primary x-post-btn"
+      type="button"
+      th:if="${pluginFinder.available('PluginMoments') and (theme.config.moments?.enable_moment_publish ?: theme.config.features?.enable_moment_publish ?: true)
+               and (theme.config.moments?.enable_inline_compose ?: theme.config.features?.enable_inline_compose ?: true)}"
+      data-x-modal-open="compose"
+      aria-label="发帖"
+    >
+      <span class="x-post-btn__full">发帖</span>
+      <svg class="x-icon x-post-btn__icon" viewBox="0 0 24 24"><use href="#i-feather"></use></svg>
+    </button>
+    <a
+      class="x-btn x-btn--primary x-post-btn"
+      th:unless="${pluginFinder.available('PluginMoments') and (theme.config.moments?.enable_moment_publish ?: theme.config.features?.enable_moment_publish ?: true)
+                   and (theme.config.moments?.enable_inline_compose ?: theme.config.features?.enable_inline_compose ?: true)}"
+      href="/console/posts/editor"
+      aria-label="发帖"
+    >
+      <span class="x-post-btn__full">发帖</span>
+      <svg class="x-icon x-post-btn__icon" viewBox="0 0 24 24"><use href="#i-feather"></use></svg>
+    </a>
+  </th:block>
+
   <!-- 已登录：显示当前登录用户 -->
   <th:block sec:authorize="isAuthenticated()">
     <th:block

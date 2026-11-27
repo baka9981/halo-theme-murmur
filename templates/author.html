@@ -25,7 +25,11 @@
       authorWebsite=${author != null and author.metadata != null and author.metadata.annotations != null and author.metadata.annotations['website'] != null ? author.metadata.annotations['website'] : ''},
       authorWebsiteLabel=${#strings.replace(#strings.replace(authorWebsite, 'https://', ''), 'http://', '')},
       canEdit=${theme.config.features?.enable_profile_edit == null or theme.config.features.enable_profile_edit},
-      isSelf=${#authentication != null and #authentication.isAuthenticated() and #authentication.name == authorHandle}
+      isSelf=${#authentication != null and #authentication.isAuthenticated() and #authentication.name == authorHandle},
+      allMine=${author != null ? postFinder.list({page: 1, size: 500, ownerName: authorHandle}) : null},
+      hasAllMine=${allMine != null and allMine.items != null and !#lists.isEmpty(allMine.items)},
+      likeTotal=${hasAllMine ? #aggregates.sum(allMine.items.![stats.upvote]) : 0},
+      visitTotal=${hasAllMine ? #aggregates.sum(allMine.items.![stats.visit]) : 0}
     "
   >
     <header class="x-topbar x-topbar--detail">
@@ -61,6 +65,14 @@
           th:if="${isSelf and canEdit}"
           data-x-modal-open="profile"
         >编辑个人资料</button>
+        <!-- 别人看作者主页：X 这里是「关注」，博客对应的是订阅 RSS -->
+        <a
+          class="x-btn x-btn--inverse x-profile__edit"
+          th:if="${!isSelf and pluginFinder.available('PluginFeed')}"
+          th:href="@{/rss.xml}"
+          target="_blank"
+          rel="noopener"
+        >订阅</a>
       </div>
       <div class="x-profile__info">
         <h2 class="x-profile__name">
@@ -113,6 +125,12 @@
           </span>
         </div>
 
+        <!-- 对应 X 的「正在关注 / 关注者」：博客没有关注关系，换成获赞和浏览 -->
+        <div class="x-profile__stats">
+          <span><strong th:text="${likeTotal}">0</strong> 获赞</span>
+          <span><strong th:text="${visitTotal}">0</strong> 次浏览</span>
+        </div>
+
         <!-- TA 常聊的话题：从当前页文章里聚合，前端去重后取前 6 个 -->
         <div
           class="x-profile__topics"
@@ -134,8 +152,10 @@
       </div>
     </section>
 
-    <nav class="x-tabs x-tabs--sticky">
-      <span class="x-tab is-active">帖子</span>
+    <nav class="x-tabs x-tabs--sticky" role="tablist">
+      <button class="x-tab is-active" type="button" role="tab" aria-selected="true" data-x-filter="all">帖子</button>
+      <button class="x-tab" type="button" role="tab" aria-selected="false" data-x-filter="media">媒体</button>
+      <button class="x-tab" type="button" role="tab" aria-selected="false" data-x-filter="likes">喜欢</button>
     </nav>
 
     <th:block th:if="${authorPosts != null}">
@@ -148,6 +168,14 @@
 
     <div class="x-empty" th:if="${authorPosts == null or #lists.isEmpty(authorPosts)}">
       <h2>这位作者还没有发布内容</h2>
+    </div>
+    <div class="x-empty" data-x-filter-empty="media" hidden>
+      <h2>还没有带图片的帖子</h2>
+      <p>给文章设置封面图后，会出现在这里。</p>
+    </div>
+    <div class="x-empty" data-x-filter-empty="likes" hidden>
+      <h2>还没有喜欢的帖子</h2>
+      <p>点过 ♥ 的帖子会出现在这里（只记在这台设备上）。</p>
     </div>
 
     <div class="x-loadmore" th:if="${posts != null and (posts.hasPrevious() or posts.hasNext())}">

@@ -48,7 +48,7 @@
             </a>
             <span class="x-post__handle" th:text="${'@' + authorHandle}"></span>
           </div>
-          <button class="x-post__more" type="button" th:attr="data-href=${post.status.permalink}" data-x-action="copy" aria-label="复制链接">
+          <button class="x-post__more" type="button" th:attr="data-href=${post.status.permalink},data-post-name=${post.metadata.name}" data-x-action="post-menu" aria-label="更多" aria-haspopup="true">
             <svg class="x-icon x-icon--o" viewBox="0 0 24 24"><use href="#i-more"></use></svg><svg class="x-icon x-icon--f" viewBox="0 0 24 24"><use href="#i-more-f"></use></svg>
           </button>
         </header>
